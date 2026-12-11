@@ -1,13 +1,56 @@
 #!/usr/bin/env bash
 # Recreate windows/panes from a snapshot and resume each Claude session in place.
-# usage: tmux-claude-restore [--auto] [snapshot.tsv]   (default: ~/.local/share/tmux-claude/last.tsv)
+# usage: tmux-claude-restore [--auto] [--dry-run] [snapshot.tsv]   (default: ~/.local/share/tmux-claude/last.tsv)
 #   --auto: called from tmux.conf at server start; waits for the initial session to exist.
-auto=; [ "$1" = --auto ] && { auto=1; shift; }
-file=${1:-${TMUX_CLAUDE_DIR:-~/.local/share/tmux-claude}/last.tsv}
+# Safety: each Claude session is resumed at most once, windows whose sessions are all
+# duplicates are dropped, and more than $TMUX_CLAUDE_MAX_WINDOWS windows aborts the restore.
+max=${TMUX_CLAUDE_MAX_WINDOWS:-40}
+auto= dry=
+while [ $# -gt 0 ]; do
+  case $1 in --auto) auto=1 ;; --dry-run) dry=1 ;; *) break ;; esac; shift
+done
+dir=${TMUX_CLAUDE_DIR:-~/.local/share/tmux-claude}
+file=${1:-$dir/last.tsv}
 [ -f "$file" ] || { echo "no snapshot: $file" >&2; exit 1; }
+mkdir -p "$dir"
+exec 8>"$dir/.restore.lock"
+flock -n 8 || { echo "restore already running" >&2; exit 1; }
 if [ -n "$auto" ]; then
   for _ in $(seq 50); do tmux list-sessions >/dev/null 2>&1 && break; sleep 0.1; done
 fi
+
+# Normalise the snapshot. Fields are tab-separated, but `read` collapses runs of tabs (tab is
+# IFS whitespace), which used to shift window_active/pane_active into the sid column and run
+# `claude --resume 1`. Re-emit with \x1f, accept only UUID sids, drop duplicate sessions
+# (and sessions already running in this server), and drop windows left with nothing new.
+running=$(tmux list-panes -a -F '#{@claude_sid}' 2>/dev/null | tr '\n' ' ')
+rows=$(awk -F'\t' -v OFS=$'\x1f' -v running="$running" '
+  BEGIN { n = split(running, r, " "); for (i = 1; i <= n; i++) seen[r[i]] = 1 }
+  NF < 10 { next }
+  {
+    key = $1 SUBSEP $2
+    if ($7 !~ /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) { $7 = ""; $8 = "" }
+    if ($7 != "") {
+      hassid[key] = 1
+      if ($7 in seen) next
+      seen[$7] = 1; newsid[key] = 1
+    }
+    $1 = $1; row[++m] = $0; rkey[m] = key
+  }
+  END { for (i = 1; i <= m; i++) if (!hassid[rkey[i]] || newsid[rkey[i]]) print row[i] }
+' "$file")
+[ -n "$rows" ] || { echo "nothing to restore" >&2; exit 0; }
+nwin=$(cut -d$'\x1f' -f1,2 <<<"$rows" | sort -u | wc -l)
+if [ "$nwin" -gt "$max" ]; then
+  msg="tmux-claude: snapshot has $nwin windows (> $max), not restoring. Check $file"
+  echo "$msg" >&2; tmux display-message -d 10000 "$msg" 2>/dev/null
+  exit 1
+fi
+[ -n "$dry" ] && { tr $'\x1f' '\t' <<<"$rows"; exit 0; }
+
+# Saves triggered by our own new-window/split hooks would capture half-built states.
+tmux set-option -g @tmux_claude_restoring 1
+trap 'tmux set-option -gu @tmux_claude_restoring 2>/dev/null' EXIT
 
 # A session holding nothing but one fresh shell (what `tmux` gives you on startup) is a
 # placeholder: move it out of the way so saved window numbers fit, and drop it afterwards.
@@ -18,7 +61,7 @@ placeholder() {
 
 declare -A target layout ph
 active_panes=() active_window=
-while IFS=$'\t' read -r sess win name lay pane path sid ccwd wact pact; do
+while IFS=$'\x1f' read -r sess win name lay pane path sid ccwd wact pact; do
   key="$sess:$win"
   [ -n "$ccwd" ] && path=$ccwd
   [ -d "$path" ] || path=$HOME
@@ -46,13 +89,17 @@ while IFS=$'\t' read -r sess win name lay pane path sid ccwd wact pact; do
     tmux set-option -p -t "$t" @claude_cwd "$ccwd"
     tmux send-keys -t "$t" "claude --resume $sid" Enter
   fi
-done <"$file"
+done <<<"$rows"
 for key in "${!target[@]}"; do
   tmux select-layout -t "${target[$key]}" "${layout[$key]}" 2>/dev/null
 done
 for id in "${ph[@]}"; do
   [ -n "$id" ] && tmux kill-window -t "$id"
 done
+# Close the gaps left by dropped windows.
+for sess in "${!ph[@]}"; do tmux move-window -r -t "=$sess:" 2>/dev/null; done
 for t in "${active_panes[@]}"; do tmux select-pane -t "$t"; done
 [ -n "$active_window" ] && tmux select-window -t "$active_window"
+tmux set-option -gu @tmux_claude_restoring
+tmux-claude-save >/dev/null 2>&1
 echo "restored ${#target[@]} windows"

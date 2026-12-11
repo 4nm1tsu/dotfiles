@@ -10,6 +10,8 @@ if [ "$1" = --debounce ]; then
   sleep 2
   tmux list-sessions >/dev/null 2>&1 || exit 0
 fi
+# tmux-claude-restore is rebuilding windows; it saves once itself when done.
+[ "$(tmux show-options -gqv @tmux_claude_restoring 2>/dev/null)" = 1 ] && exit 0
 # Don't overwrite a good snapshot while the system is shutting down and panes are dying.
 [ "$(systemctl is-system-running 2>/dev/null)" = stopping ] && exit 0
 tmp=$(mktemp "$dir/.save.XXXXXX")
