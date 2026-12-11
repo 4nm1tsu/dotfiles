@@ -57,6 +57,7 @@ nvim --headless -c "lua require('nvim-treesitter').install('all'):wait(1800000)"
 
 if [ "$(basename "${SHELL:-}")" != zsh ]; then
   step 'ログインシェルを zsh に'
+  # shellcheck disable=SC2016 # 表示用の文字列なので展開しない
   chsh -s "$(command -v zsh)" || echo 'chsh に失敗。手動で: chsh -s $(command -v zsh)' >&2
 fi
 
@@ -68,6 +69,5 @@ cat <<'EOF'
   - gh auth login (GitHub)
   - Docker: macOS / Windows(WSL) は Docker Desktop、Linux は Docker Engine (https://docs.docker.com/engine/install/)
   - Claude Code: curl -fsSL https://claude.ai/install.sh | bash
-  - Claude Code の hook (返答の通知): README.md の Claude Code を参照
   - マシン固有の設定: ~/.config/mise/config.local.toml
 EOF

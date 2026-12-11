@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Claude Code のステータスライン: モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 料金
+# ~/.claude/settings.json の "statusLine": {"type": "command", "command": "claude-statusline"} から呼ばれる
+# (install.sh が設定を入れる)。標準入力に Claude Code からセッション情報の JSON が来る。
+set -u
+
+# 空の欄が詰められないよう、空白でない区切り (US: 0x1f) を使う
+IFS=$'\x1f' read -r model dir pct cost < <(
+  jq -r '[
+    (.model.display_name // "?"),
+    (.workspace.current_dir // .cwd // ""),
+    (.context_window.used_percentage // "" | tostring),
+    (.cost.total_cost_usd // 0 | tostring)
+  ] | join("\u001f")'
+)
+
+reset=$'\e[0m' dim=$'\e[2m' sep=" ${dim}│${reset} "
+
+out="\e[38;5;208m${model}${reset}"
+
+name=${dir/#$HOME/\~}
+name=${name##*/}
+[ "$dir" = "$HOME" ] && name="~"
+out+="${sep}\e[34m${name}${reset}"
+if branch=$(git -C "$dir" branch --show-current 2>/dev/null) && [ -n "$branch" ]; then
+  out+=" \e[32m ${branch}${reset}"
+fi
+
+# 使用率は自動 compact までの割合。100% に近づくと会話が要約される
+if [ -n "$pct" ] && [ "$pct" != "null" ]; then
+  p=${pct%.*}
+  if [ "$p" -ge 80 ]; then c=31; elif [ "$p" -ge 50 ]; then c=33; else c=32; fi
+  out+="${sep}ctx \e[${c}m${p}%${reset}"
+fi
+
+out+="${sep}${dim}\$$(printf '%.2f' "$cost")${reset}"
+
+printf '%b\n' "$out"
