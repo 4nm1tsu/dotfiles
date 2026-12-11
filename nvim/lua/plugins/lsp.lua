@@ -1,5 +1,7 @@
 -- LSP / フォーマッタ / リンタ (旧 coc.nvim + coc 拡張 + ALE)
--- サーバーやツールは mason が自動でインストールする。追加したいときは下の表に足すだけ。
+-- サーバーやツールは mason が自動でインストールする。
+--   その場で試す: :LspInstall (今のファイルタイプ向けの候補から選ぶ) か :Mason で i。入れた LSP はすぐ有効になる。
+--   常に入れる:   下の servers / tools に足す(別のマシンでも自動で入る)。
 
 -- LSP サーバー (nvim-lspconfig の名前)。インストールと有効化は mason-lspconfig が行う。
 local servers = {
@@ -19,7 +21,8 @@ local servers = {
   'ruff', -- python の lint / format / import 整理 (旧 flake8 + black + isort。ruff format は black 互換)
   'taplo', -- coc-toml
   'texlab', -- coc-texlab
-  'vtsls', -- coc-tsserver
+  'vtsls', -- coc-tsserver (Vue の <script> もこちらが担当)
+  'vue_ls', -- coc-vetur (Vue 3。template / style を担当)
   'yamlls', -- coc-yaml
 }
 
@@ -31,6 +34,7 @@ local tools = {
   'htmlhint', -- coc-htmlhint
   'cspell', -- coc-spell-checker
   'stylua',
+  'sql-formatter', -- coc-sql
 }
 
 -- サーバーごとの設定(nvim-lspconfig の既定値に上書きマージされる)
@@ -61,7 +65,21 @@ local server_settings = {
       propertyDeclarationTypes = { enabled = true },
       functionLikeReturnTypes = { enabled = true },
     }
-    return { settings = { typescript = { inlayHints = inlay }, javascript = { inlayHints = inlay } } }
+    -- .vue の TypeScript は vtsls が @vue/typescript-plugin 経由で扱う(vue_ls v3 以降の構成)
+    local vue_plugin = {
+      name = '@vue/typescript-plugin',
+      location = vim.fn.stdpath('data') .. '/mason/packages/vue-language-server/node_modules/@vue/language-server',
+      languages = { 'vue' },
+      configNamespace = 'typescript',
+    }
+    return {
+      filetypes = { 'typescript', 'javascript', 'javascriptreact', 'typescriptreact', 'vue' },
+      settings = {
+        typescript = { inlayHints = inlay },
+        javascript = { inlayHints = inlay },
+        vtsls = { tsserver = { globalPlugins = { vue_plugin } } },
+      },
+    }
   end)(),
 }
 
@@ -163,6 +181,13 @@ return {
   },
 
   {
+    -- コードアクションがある行にサインを出す(旧 coc-lightbulb)
+    'kosayoda/nvim-lightbulb',
+    event = 'LspAttach',
+    opts = { autocmd = { enabled = true } },
+  },
+
+  {
     -- フォーマット (旧 <Space>f = coc-format)
     'stevearc/conform.nvim',
     cmd = 'ConformInfo',
@@ -177,6 +202,8 @@ return {
         javascriptreact = { 'prettier' },
         typescript = { 'prettier' },
         typescriptreact = { 'prettier' },
+        vue = { 'prettier' },
+        sql = { 'sql_formatter' },
         json = { 'prettier' },
         html = { 'prettier' },
         css = { 'stylelint' },
