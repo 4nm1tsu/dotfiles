@@ -187,7 +187,8 @@ end
 return {
   {
     'neovim/nvim-lspconfig',
-    event = { 'BufReadPre', 'BufNewFile' },
+    -- VeryLazy: ファイルを開かずに起動しても :Mason / :LspInstall を使えるように
+    event = { 'BufReadPre', 'BufNewFile', 'VeryLazy' },
     dependencies = {
       { 'mason-org/mason.nvim', opts = {} },
       'mason-org/mason-lspconfig.nvim',
@@ -228,7 +229,11 @@ return {
     -- コードアクションがある行にサインを出す(旧 coc-lightbulb)
     'kosayoda/nvim-lightbulb',
     event = 'LspAttach',
-    opts = { autocmd = { enabled = true } },
+    opts = {
+      autocmd = { enabled = true },
+      -- 診断のヒント(lightbulb-outline U+F835)と揃えて、明かりのついた版にする
+      sign = { text = '\u{fbe7}' },
+    },
   },
 
   {
