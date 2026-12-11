@@ -33,6 +33,6 @@ git clone https://github.com/4nm1tsu/dotfiles.git ~/.dotfiles && ~/.dotfiles/boo
 
 - `cr`: 名前を付けたセッション (`/rename` / `claude -n`) を、ディレクトリに関係なく選んで再開する。
   `Ctrl-D` で削除、`cr -a` で名前の無いものも出す
-- `claude-statusline`: 画面下のステータスライン (モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 5時間/週の利用制限 │ 料金)
+- `claude-statusline`: 画面下のステータスライン (モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 週の利用制限 │ 料金)
 - 返答が終わったときのデスクトップ通知 (`bin/notify`)
 - この2つの設定は `install.sh` が `~/.claude/settings.json` に入れる (未設定のときだけ。元のファイルは .bak に退避)

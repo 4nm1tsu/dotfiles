@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# Claude Code のステータスライン: モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 5時間/週の利用制限 │ 料金
+# Claude Code のステータスライン: モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 週の利用制限 │ 料金
 # ~/.claude/settings.json の "statusLine": {"type": "command", "command": "claude-statusline"} から呼ばれる
 # (install.sh が設定を入れる)。標準入力に Claude Code からセッション情報の JSON が来る。
 set -u
 
 # 空の欄が詰められないよう、空白でない区切り (US: 0x1f) を使う
-IFS=$'\x1f' read -r model dir pct cost h5 d7 d7reset < <(
+IFS=$'\x1f' read -r model dir pct cost d7 < <(
   jq -r '[
     (.model.display_name // "?"),
     (.workspace.current_dir // .cwd // ""),
     (.context_window.used_percentage // "" | tostring),
     (.cost.total_cost_usd // 0 | tostring),
-    (.rate_limits.five_hour.used_percentage // "" | tostring),
-    (.rate_limits.seven_day.used_percentage // "" | tostring),
-    (.rate_limits.seven_day.resets_at // "" | tostring)
+    (.rate_limits.seven_day.used_percentage // "" | tostring)
   ] | join("\u001f")'
 )
 
@@ -39,19 +37,8 @@ colored() {
 # 使用率は自動 compact までの割合。100% に近づくと会話が要約される
 [ -n "$pct" ] && out+="${sep}ctx $(colored "$pct")"
 
-# 利用制限 (Pro/Max のときだけ来る)。週の方はリセットの曜日と時刻も
-if [ -n "$h5" ] || [ -n "$d7" ]; then
-  out+="${sep}"
-  [ -n "$h5" ] && out+="5h $(colored "$h5")"
-  [ -n "$h5" ] && [ -n "$d7" ] && out+=" "
-  if [ -n "$d7" ]; then
-    out+="週 $(colored "$d7")"
-    if [ -n "$d7reset" ]; then
-      when=$(date -d "@$d7reset" '+%a %H:%M' 2>/dev/null || date -r "$d7reset" '+%a %H:%M' 2>/dev/null)
-      [ -n "$when" ] && out+=" ${dim}(${when})${reset}"
-    fi
-  fi
-fi
+# 週の利用制限 (Pro/Max のときだけ来る)
+[ -n "$d7" ] && out+="${sep}週 $(colored "$d7")"
 
 out+="${sep}${dim}\$$(printf '%.2f' "$cost")${reset}"
 
