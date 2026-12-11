@@ -190,7 +190,30 @@ zinit wait lucid light-mode for \
         zsh-users/zsh-autosuggestions
 
 #----------------------------------------------------------
+# 長いコマンドが終わったらデスクトップ通知 (bin/notify)
 #----------------------------------------------------------
+NOTIFY_MIN_SECONDS=10 # これ以上かかったら通知
+# 画面に張り付いて使うコマンドは通知しない
+NOTIFY_IGNORE='(nvim|vim|vi|less|man|ssh|tmux|claude|top|htop|btop|fzf|watch|psql|python|python3|node|irb|lazygit)'
+zmodload zsh/datetime
+typeset -g _notify_start= _notify_cmd=
+_notify_preexec() { _notify_start=$EPOCHREALTIME; _notify_cmd=$1 }
+_notify_precmd() {
+    local st=$? sec
+    [[ -n $_notify_start ]] || return 0
+    sec=$(( EPOCHREALTIME - _notify_start )); _notify_start=
+    (( sec >= NOTIFY_MIN_SECONDS )) || return 0
+    [[ ${${(z)_notify_cmd}[1]} == ${~NOTIFY_IGNORE} ]] && return 0
+    command -v notify >/dev/null || return 0
+    if (( st )); then
+        notify "✘ 失敗 (exit $st, ${sec%.*}s)" "$_notify_cmd" &!
+    else
+        notify "✔ 完了 (${sec%.*}s)" "$_notify_cmd" &!
+    fi
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook preexec _notify_preexec
+add-zsh-hook precmd _notify_precmd
 
 # Alacritty を開いたら tmux に入る（サーバーが落ちていれば tmux-claude が前回の構成を復元する）
 if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && command -v tmux >/dev/null; then

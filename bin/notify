@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# デスクトップ通知: notify タイトル [本文]
+# macOS: osascript / WSL: Windows のトースト通知 (PowerShell) / Linux: notify-send / どれも無ければベル
+title=${1:-Notification}
+body=${2:-}
+
+if [[ $OSTYPE == darwin* ]]; then
+  osascript -e 'on run argv' \
+    -e 'display notification (item 2 of argv) with title (item 1 of argv)' \
+    -e 'end run' "$title" "$body"
+elif grep -qi microsoft /proc/version 2>/dev/null && command -v powershell.exe >/dev/null; then
+  # shellcheck disable=SC2016 # PowerShell の $ はそのまま渡す
+  # 文字列は環境変数で渡す (WSLENV で Windows 側に引き継ぐ)。コマンド文字列に埋め込まないので記号が入っても安全
+  NOTIFY_TITLE=$title NOTIFY_BODY=$body WSLENV=NOTIFY_TITLE:NOTIFY_BODY${WSLENV:+:$WSLENV} \
+    powershell.exe -NoProfile -NonInteractive -Command '
+      $m = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+      $x = $m::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+      $t = $x.GetElementsByTagName("text")
+      [void]$t.Item(0).AppendChild($x.CreateTextNode($env:NOTIFY_TITLE))
+      [void]$t.Item(1).AppendChild($x.CreateTextNode($env:NOTIFY_BODY))
+      $id = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe"
+      $m::CreateToastNotifier($id).Show([Windows.UI.Notifications.ToastNotification]::new($x))
+    ' >/dev/null 2>&1
+elif command -v notify-send >/dev/null; then
+  notify-send "$title" "$body"
+else
+  printf '\a' >/dev/tty 2>/dev/null
+fi
