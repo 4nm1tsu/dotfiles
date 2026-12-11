@@ -62,6 +62,20 @@ return {
     -- :CodeDiff (今の変更) / :CodeDiff main / :CodeDiff history / :CodeDiff pr <番号>
     'esmuellert/codediff.nvim',
     cmd = 'CodeDiff',
-    keys = { { '<Space>h', '<cmd>CodeDiff history %<CR>', silent = true } },
+    keys = {
+      {
+        '<Space>h',
+        function()
+          -- `%` はファイルを開いていないとリビジョン名と解釈されてエラーになるので、自分で展開する
+          local f = vim.api.nvim_buf_get_name(0)
+          if vim.bo.buftype == '' and vim.fn.filereadable(f) == 1 then
+            vim.cmd('CodeDiff history ' .. vim.fn.fnameescape(f))
+          else
+            vim.cmd('CodeDiff history')
+          end
+        end,
+        desc = 'git の履歴 (ファイルを開いていればそのファイルの)',
+      },
+    },
   },
 }
