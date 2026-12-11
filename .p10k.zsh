@@ -35,6 +35,7 @@
     os_icon                 # os identifier
     dir                     # current directory
     vcs                     # git status
+    gh_pr                   # gh: PR number and CI status of the current branch
     # =========================[ Line #2 ]=========================
     newline                 # \n
     # prompt_char           # prompt symbol
@@ -51,6 +52,7 @@
     background_jobs         # presence of background jobs
     direnv                  # direnv status (https://direnv.net/)
     mise                    # mise: versions set by this project (not the global config)
+    docker_compose          # docker compose: running/total containers of this project
     virtualenv              # python virtual environment (https://docs.python.org/3/library/venv.html)
     anaconda                # conda environment (https://conda.io/)
     # node_version          # node.js version
@@ -1607,6 +1609,56 @@
     [[ $1 == *(mise|nvmrc|node-version|python-version|tool-versions|ruby-version|go-version)* ]] && _my_mise_dir=
   }
   autoload -Uz add-zsh-hook && add-zsh-hook preexec _my_mise_preexec
+
+  # docker compose: compose ファイルのあるプロジェクト (親ディレクトリも探す) で「動いているコンテナ数/全コンテナ数」。
+  # 全部動いていれば青、一部なら黄、全部止まっていればグレー。コンテナが無ければ出さない。docker ps は 10ms ほど。
+  function prompt_docker_compose() {
+    (( $+commands[docker] )) || return
+    local d=$PWD
+    local -a f
+    while true; do
+      f=( $d/(compose|docker-compose).y(a|)ml(N) )
+      (( $#f )) && break
+      [[ $d == / ]] && return
+      d=${d:h}
+    done
+    local -a st=( ${(f)"$(docker ps -a --filter label=com.docker.compose.project.working_dir=$d --format '{{.State}}' 2>/dev/null)"} )
+    (( $#st )) || return
+    local up=${#${(M)st:#running}} c=178
+    (( up == $#st )) && c=33
+    (( up == 0 )) && c=244
+    p10k segment -f $c -i $'' -t "$up/$#st"
+  }
+
+  # gh: 今のブランチの PR 番号と CI の状態 (✔ 成功 / ✘ 失敗 / ● 実行中)。draft・merged・closed はそう表示。
+  # GitHub への問い合わせは裏で行い、結果を ~/.cache/p10k-gh に 60 秒ためる (結果は次のプロンプトから出る)。
+  typeset -g _my_gh_cache=${XDG_CACHE_HOME:-$HOME/.cache}/p10k-gh
+  function prompt_gh_pr() {
+    (( $+commands[gh] )) || return
+    local out top br
+    out=$(git rev-parse --show-toplevel --abbrev-ref HEAD 2>/dev/null) || return
+    top=${out%%$'\n'*} br=${out##*$'\n'}
+    [[ $br == HEAD ]] && return
+    local file=$_my_gh_cache/${${:-$top@$br}//\//%}
+    local -a fresh=( $file(Nms-60) )
+    if (( ! $#fresh )); then
+      mkdir -p $_my_gh_cache && : >>| $file && touch $file # 取得中に何度も起動しないよう先に時刻だけ更新
+      ( cd $top && gh pr view $br --json number,state,isDraft,statusCheckRollup --jq '"\(.number) \(.state) \(.isDraft) " + ([.statusCheckRollup[]? | (.conclusion // .state // "")] | if length == 0 then "none" elif any(.[]; test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED|STARTUP_FAILURE")) then "fail" elif all(.[]; test("SUCCESS|NEUTRAL|SKIPPED")) then "ok" else "pending" end)' >| $file.tmp 2>/dev/null; mv -f $file.tmp $file ) &!
+    fi
+    local -a p=( ${=${"$(<$file)"}} )
+    (( $#p == 4 )) || return
+    local n="#$p[1]" c t
+    case $p[2]:$p[3]:$p[4] in
+      MERGED:*)      c=135 t="$n merged" ;;
+      CLOSED:*)      c=244 t="$n closed" ;;
+      *:true:*)      c=244 t="$n draft" ;;
+      *:*:ok)        c=76  t="$n ✔" ;;
+      *:*:fail)      c=160 t="$n ✘" ;;
+      *:*:pending)   c=178 t="$n ●" ;;
+      *)             c=76  t="$n" ;;
+    esac
+    p10k segment -f $c -i $'' -t $t
+  }
 
   # Transient prompt works similarly to the builtin transient_rprompt option. It trims down prompt
   # when accepting a command line. Supported values:
