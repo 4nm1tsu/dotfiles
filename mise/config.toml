@@ -17,7 +17,6 @@ java = "17"
 # エディタとシェル周り
 "aqua:neovim/neovim" = "0.13.0"
 tree-sitter = "latest" # nvim-treesitter のパーサービルド
-starship = "latest"
 ripgrep = "latest"
 fd = "latest"
 fzf = "latest"

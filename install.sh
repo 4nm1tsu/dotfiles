@@ -23,7 +23,6 @@ done
 # ~/.config 以下
 link "$DOT_DIRECTORY/nvim" "$config_home/nvim"
 link "$DOT_DIRECTORY/mise/config.toml" "$config_home/mise/config.toml"
-link "$DOT_DIRECTORY/starship.toml" "$config_home/starship.toml"
 
 # 自作スクリプト
 for f in "$DOT_DIRECTORY"/bin/*; do

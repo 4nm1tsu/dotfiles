@@ -20,7 +20,7 @@ git clone https://github.com/4nm1tsu/dotfiles.git ~/.dotfiles && ~/.dotfiles/boo
 
 | 構成 | 場所 |
 |---|---|
-| zsh | `.zshrc` / `.zshenv`(プラグインは zinit、プロンプトは starship: `starship.toml`) |
+| zsh | `.zshrc` / `.zshenv`(プラグインは zinit、プロンプトは powerlevel10k: `.p10k.zsh`) |
 | 言語・CLI のバージョン | `mise/config.toml`(プロジェクトの `.nvmrc` / `.python-version` も読む) |
 | Neovim | `nvim/`(lazy.nvim、プラグインの版は `nvim/lazy-lock.json`) |
 | tmux / Alacritty / git | `.tmux.conf` / `.alacritty.toml` / `.gitconfig` |

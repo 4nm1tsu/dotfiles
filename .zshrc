@@ -1,3 +1,9 @@
+# Powerlevel10k の instant prompt (起動直後にプロンプトを出す)。.zshrc の先頭付近に置く。
+# これより上には、入力を求めるものや出力するものを書かない。
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
 #----------------------------------------------------------
 # 履歴
 #----------------------------------------------------------
@@ -172,6 +178,7 @@ autoload -Uz _zinit
 zinit light zsh-users/zsh-autosuggestions
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 zinit light zsh-users/zsh-completions
+zinit ice depth=1; zinit light romkatv/powerlevel10k
 zinit load zsh-users/zsh-syntax-highlighting
 
 autoload -Uz compinit
@@ -179,11 +186,12 @@ compinit -u
 zinit cdreplay -q
 
 #----------------------------------------------------------
-# プロンプト (~/.config/starship.toml)
 #----------------------------------------------------------
-command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
 # Alacritty を開いたら tmux に入る（サーバーが落ちていれば tmux-claude が前回の構成を復元する）
 if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && command -v tmux >/dev/null; then
     exec tmux new-session -A -s 0
 fi
+
+# プロンプト (p10k configure で作り直すか ~/.p10k.zsh を編集)
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
