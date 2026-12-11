@@ -44,8 +44,19 @@ read_only = " "
 [git_branch]
 format = "[](fg:244 bg:236)[  $branch ](fg:76 bg:236)"
 
+# p10k と同じ記号と件数: ⇣n 遅れ / ⇡n 先行 / *n stash / ~n 衝突 / +n ステージ済み / !n 変更 / ?n 未追跡
 [git_status]
-format = '([$all_status$ahead_behind ](fg:178 bg:236))'
+format = '([$ahead_behind$stashed$conflicted$staged$modified$renamed$deleted$untracked ](fg:178 bg:236))'
+ahead = '⇡${count} '
+behind = '⇣${count} '
+diverged = '⇣${behind_count}⇡${ahead_count} '
+stashed = '*${count} '
+conflicted = '~${count} '
+staged = '+${count} '
+modified = '!${count} '
+renamed = '+${count} '
+deleted = '!${count} '
+untracked = '?${count} '
 
 # ---- 右 (時刻以外は末尾に細い区切りを付ける) -------------------------------
 [status]
