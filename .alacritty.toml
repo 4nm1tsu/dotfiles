@@ -47,3 +47,10 @@ history = 10000
 
 [window]
 opacity = 1.0
+
+# Ignore OSC 52 clipboard writes from apps (Claude Code / tmux).
+# They also copy via xclip/xsel; two simultaneous CLIPBOARD owners made
+# Alacritty 0.13's x11-clipboard own the selection with no data, which
+# froze plasmashell (Klipper) and broke paste in Chrome/vesktop.
+[terminal]
+osc52 = "Disabled"
