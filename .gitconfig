@@ -24,7 +24,7 @@
   helper = store
 [merge]
   tool = nvimdiff
-  conflictstyle = diff3 # git-delta
+  conflictstyle = zdiff3 # 両方で同じ行はマーカーの外に出す (delta も推奨)
 [diff]
   algorithm = histogram
   tool = nvimdiff
@@ -44,3 +44,7 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !gh auth git-credential
+[fetch]
+  prune = true # リモートで消えたブランチを手元の origin/* からも消す
+[init]
+  defaultBranch = main
