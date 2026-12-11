@@ -58,9 +58,10 @@ return {
   },
 
   {
-    -- :tabclose で閉じる
-    'sindrets/diffview.nvim',
-    cmd = { 'DiffviewOpen', 'DiffviewFileHistory' },
-    keys = { { '<Space>h', '<cmd>DiffviewFileHistory %<CR>', silent = true } },
+    -- VSCode 風の差分 (旧 diffview)。ファイルの変更を見張るので AI が書き換えた分もそのまま出る
+    -- :CodeDiff (今の変更) / :CodeDiff main / :CodeDiff history / :CodeDiff pr <番号>
+    'esmuellert/codediff.nvim',
+    cmd = 'CodeDiff',
+    keys = { { '<Space>h', '<cmd>CodeDiff history %<CR>', silent = true } },
   },
 }
