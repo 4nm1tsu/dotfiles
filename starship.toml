@@ -1,79 +1,85 @@
-# starship のプロンプト設定 (旧 powerlevel10k)。~/.config/starship.toml -> ~/.dotfiles/starship.toml
-# 2行構成: 1行目に OS / ディレクトリ / git、右側に終了コード / 実行時間 / ジョブ / 言語の版
+# starship のプロンプト設定 (旧 powerlevel10k の classic スタイルを再現)
+# ~/.config/starship.toml -> ~/.dotfiles/starship.toml
+#
+# ╭─ os  dir  git ··········· 終了コード  実行時間  ジョブ  言語  user@host  時刻 ─╮
+# ╰─                                                                          ─╯
+# 背景 236 のセグメントを powerline 記号 ( ) で囲み、中は細い区切り ( ) で分ける。
+# Nerd Font のアイコンはすべて \u エスケープで書く(Cica = Nerd Fonts v2 系のコードポイント)。
 "$schema" = 'https://starship.rs/config-schema.json'
 
 add_newline = true
 format = """
-[╭─](240)$os$directory$git_branch$git_state$git_status$fill$status$cmd_duration$jobs$nodejs$python$golang$ruby$java$rust$username$hostname[─╮](240)
-[╰─](240)$character"""
+[╭─](240)[](fg:236)$os$directory$git_branch$git_status[](fg:236)\
+$fill\
+[](fg:236)$status$cmd_duration$jobs$python$golang$nodejs$ruby$java$username$hostname$time[](fg:236)[─╮](240)
+[╰─](240) """
+right_format = '[─╯](240)'
 
 [fill]
 symbol = '·'
 style = '240'
 
+# ---- 左 ----------------------------------------------------------------------
 [os]
 disabled = false
-style = 'bold white'
-format = '[$symbol]($style) '
+format = '[ $symbol ](fg:255 bg:236)'
 
 [os.symbols]
-Ubuntu = "\uf31b"
-Debian = "\uf306"
-Arch = "\uf303"
-Fedora = "\uf30a"
-Linux = "\uf17c"
-Macos = "\uf179"
-Windows = "\uf17a"
+Ubuntu = ""
+Debian = ""
+Arch = ""
+Fedora = ""
+Linux = ""
+Macos = ""
+Windows = ""
 
 [directory]
-style = 'bold blue'
-truncation_length = 4
+format = "[](fg:244 bg:236)[ $path ](fg:31 bg:236)[$read_only](fg:178 bg:236)"
+repo_root_format = "[](fg:244 bg:236)[ $before_root_path](fg:31 bg:236)[$repo_root](bold fg:39 bg:236)[$path ](fg:31 bg:236)[$read_only](fg:178 bg:236)"
+truncation_length = 10
+truncate_to_repo = false
 truncation_symbol = '…/'
-read_only = " \uf023"
+read_only = " "
 
 [git_branch]
-symbol = "\ue0a0 "
-style = 'bold green'
-format = '[$symbol$branch]($style) '
+format = "[](fg:244 bg:236)[  $branch ](fg:76 bg:236)"
 
 [git_status]
-style = 'yellow'
-format = '([$all_status$ahead_behind]($style) )'
+format = '([$all_status$ahead_behind ](fg:178 bg:236))'
 
+# ---- 右 (時刻以外は末尾に細い区切りを付ける) -------------------------------
 [status]
-disabled = false
-symbol = '✘ '
-format = '[$symbol$status]($style) '
+disabled = false # 失敗したときだけ出る
+format = "[ ✘ $status ](fg:160 bg:236)[](fg:244 bg:236)"
 
 [cmd_duration]
 min_time = 3000
-format = "[\uf017 $duration]($style) "
-style = 'yellow'
+format = "[ $duration  ](fg:248 bg:236)[](fg:244 bg:236)"
 
 [jobs]
-symbol = "\uf013 "
-format = '[$symbol$number]($style) '
+format = "[ $number  ](fg:37 bg:236)[](fg:244 bg:236)"
 
-[nodejs]
-format = '[$symbol$version]($style) '
+# 言語の版は、そのプロジェクトの目印 (.python-version, package.json など) があるときだけ出す
 [python]
-format = '[$symbol$version( \($virtualenv\))]($style) '
+detect_extensions = [] # .py が転がっているだけのディレクトリでは出さない
+format = "[ $version  ](fg:37 bg:236)[](fg:244 bg:236)"
 [golang]
-format = '[$symbol$version]($style) '
+format = "[ $version  ](fg:37 bg:236)[](fg:244 bg:236)"
+[nodejs]
+detect_extensions = []
+format = "[ $version  ](fg:70 bg:236)[](fg:244 bg:236)"
 [ruby]
-format = '[$symbol$version]($style) '
+format = "[ $version  ](fg:168 bg:236)[](fg:244 bg:236)"
 [java]
-format = '[$symbol$version]($style) '
-[rust]
-format = '[$symbol$version]($style) '
+format = "[ $version  ](fg:32 bg:236)[](fg:244 bg:236)"
 
-# ssh 先やユーザーが違うときだけ user@host を出す
+# ssh 先や root のときだけ user@host
 [username]
-format = '[$user]($style)'
+format = '[ $user](fg:180 bg:236)'
 [hostname]
-format = '[@$hostname]($style) '
+format = "[@$hostname ](fg:180 bg:236)[](fg:244 bg:236)"
 
-[character]
-success_symbol = '[❯](bold green)'
-error_symbol = '[❯](bold red)'
-vimcmd_symbol = '[❮](bold green)'
+[time]
+disabled = false
+time_format = '%H:%M:%S'
+format = "[ $time  ](fg:66 bg:236)"
