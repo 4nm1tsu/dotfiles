@@ -93,15 +93,6 @@ if (( $+commands[lsd] )); then
     alias lt='lsd --tree'
 fi
 
-# クリップボードへコピー (OS ごとに切り替え)
-clipcopy() {
-    if (( $+commands[pbcopy] )); then pbcopy
-    elif (( $+commands[clip.exe] )); then clip.exe
-    elif (( $+commands[xsel] )); then xsel -bi
-    else xclip -selection clipboard
-    fi
-}
-
 # man を色付きで
 man() {
     env \
@@ -129,63 +120,9 @@ if (( $+commands[fzf] )); then
     (( $+commands[rg] )) && export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
 fi
 
-# git の一覧を fzf で選んでコマンドラインに入れる (fzf-git.sh。プラグインの章で読み込む)
+# git の一覧を fzf で選んでコマンドラインに入れる (fzf-git.sh。プラグインの章で読み込む)。fcd の代わりは Alt-C
 #   Ctrl-G に続けて: Ctrl-B ブランチ / Ctrl-H コミット / Ctrl-F 変更ファイル / Ctrl-T タグ
 #                    Ctrl-R リモート / Ctrl-S stash / Ctrl-W worktree / Ctrl-L reflog / ? で一覧
-# B: ブランチを fzf で選んで展開 (例: git checkout B) / F: ファイルを fzf で選んで展開
-# どちらもグローバルエイリアスなので、コマンド中の単独の B / F はどこでも展開される
-alias -g B='`git branch --all | grep -v HEAD | fzf -m --preview "" | sed "s/.* //" | sed "s#remotes/[^/]*/##"`'
-alias -g F='"`fzf`"'
-
-# fcd: サブディレクトリを fzf で選んで移動
-fcd() {
-    local dir
-    dir=$(find ${1:-.} -path '*/\.*' -prune \
-        -o -type d -print 2> /dev/null | fzf +m --preview 'ls -al {} | head -200') &&
-        cd "$dir"
-}
-
-# git log を 1 行ずつ (fzf の入力用)
-glNoGraph() {
-    git log --color=always --format="%C(auto)%h%d %s %C(black)%C(bold)%cr% C(auto)%an" "$@"
-}
-_gitLogLineToHash="echo {} | grep -o '[a-f0-9]\{7\}' | head -1"
-_viewGitLogLine="$_gitLogLineToHash | xargs -I % sh -c 'git show --color=always % | delta'"
-
-# fcoc: コミットを選んで checkout
-fcoc() {
-    local commit
-    commit=$( glNoGraph |
-        fzf --no-sort --reverse --tiebreak=index --no-multi \
-        --ansi --preview="$_viewGitLogLine" ) &&
-        git checkout $(echo "$commit" | sed "s/ .*//")
-}
-
-# fco: ブランチ / タグを選んで checkout
-fco() {
-    local tags branches target
-    branches=$(
-        git --no-pager branch --all \
-            --format="%(if)%(HEAD)%(then)%(else)%(if:equals=HEAD)%(refname:strip=3)%(then)%(else)%1B[0;34;1mbranch%09%1B[m%(refname:short)%(end)%(end)" \
-        | sed '/^$/d') || return
-    tags=$(
-        git --no-pager tag | awk '{print "\x1b[35;1mtag\x1b[m\t" $1}') || return
-    target=$(
-        (echo "$branches"; echo "$tags") |
-        fzf --no-hscroll --no-multi -n 2 \
-            --ansi) || return
-    git checkout $(awk '{print $2}' <<<"$target" )
-}
-
-# fshow: コミットを眺める (Enter で表示 / Alt-y でハッシュをコピー)
-fshow() {
-    glNoGraph |
-        fzf --no-sort --reverse --tiebreak=index --no-multi \
-        --ansi --preview="$_viewGitLogLine" \
-        --header "enter to view, alt-y to copy hash" \
-        --bind "enter:execute:$_viewGitLogLine   | less -R" \
-        --bind "alt-y:execute:$_gitLogLineToHash | clipcopy"
-}
 
 #----------------------------------------------------------
 # 長いコマンドが終わったらデスクトップ通知 (bin/notify)
