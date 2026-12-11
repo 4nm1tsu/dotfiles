@@ -175,15 +175,19 @@ source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
 autoload -Uz _zinit
 (( ${+_comps} )) && _comps[zinit]=_zinit
 
-zinit light zsh-users/zsh-autosuggestions
-ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-zinit light zsh-users/zsh-completions
+# プロンプトはすぐ読む
 zinit ice depth=1; zinit light romkatv/powerlevel10k
-zinit load zsh-users/zsh-syntax-highlighting
 
-autoload -Uz compinit
-compinit -u
-zinit cdreplay -q
+# ほかはプロンプトを出した後に読む (turbo)。起動を遅くしていた compinit もここで行う。
+# compinit -C は補完の一覧 (~/.zcompdump) を作り直さない。補完が増えたら: rm ~/.zcompdump* && exec zsh
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+zinit wait lucid light-mode for \
+    atinit"ZINIT[COMPINIT_OPTS]=-C; zicompinit; zicdreplay" \
+        zsh-users/zsh-syntax-highlighting \
+    blockf atpull'zinit creinstall -q .' \
+        zsh-users/zsh-completions \
+    atload'!_zsh_autosuggest_start' \
+        zsh-users/zsh-autosuggestions
 
 #----------------------------------------------------------
 #----------------------------------------------------------
