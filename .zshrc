@@ -1,164 +1,53 @@
-# Powerlevel10k の instant prompt (起動直後にプロンプトを出す)。.zshrc の先頭付近に置く。
-# これより上には、入力を求めるものや出力するものを書かない。
+#----------------------------------------------------------
+# Alacritty を開いたら tmux に入る
+# (サーバーが落ちていれば tmux-claude が前回の構成を復元する)。ほかの設定を読む前に置き換える
+#----------------------------------------------------------
+if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && (( $+commands[tmux] )); then
+    exec tmux new-session -A -s 0
+fi
+
+# Powerlevel10k の instant prompt (起動直後にプロンプトを出す)。
+# これより上に、入力を求めるものや画面に出力するものを書かない。
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
     source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
 #----------------------------------------------------------
-# 履歴
+# シェルのオプションと履歴
 #----------------------------------------------------------
-if [[ -z $TMUX ]]; then
-    export HISTFILE=${HOME}/.zsh_history # 履歴ファイルの保存先
-    export HISTSIZE=1000 # メモリに保存される履歴の件数
-    export SAVEHIST=100000 # 履歴ファイルに保存される履歴の件数
-fi
-setopt hist_ignore_dups # 重複を記録しない
-setopt EXTENDED_HISTORY # 開始と終了を記録
-setopt share_history # historyの共有
-setopt hist_reduce_blanks # 余分な空白を削除
+HISTFILE=$HOME/.zsh_history
+HISTSIZE=100000 # メモリに持つ件数
+SAVEHIST=100000 # ファイルに残す件数
+setopt hist_ignore_dups   # 直前と同じコマンドは記録しない
+setopt extended_history   # 実行時刻と所要時間も記録
+setopt share_history      # ほかのシェルと履歴を共有
+setopt hist_reduce_blanks # 余分な空白を詰める
 
-#vim keymap
-bindkey -v
+bindkey -v # vi キーバインド
 
 #----------------------------------------------------------
-# PATH と環境変数
+# 環境変数と PATH
 #----------------------------------------------------------
-if [[ -z $TMUX ]]; then
-    export XDG_CONFIG_HOME="$HOME/.config"
-    export XDG_CACHE_HOME="$HOME/.cache"
-    export GOPATH=$HOME/go
-    export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$GOPATH/bin:$PATH"
-fi
+export XDG_CONFIG_HOME=$HOME/.config
+export XDG_CACHE_HOME=$HOME/.cache
+export GOPATH=$HOME/go
+export PNPM_HOME=$HOME/.local/share/pnpm # pnpm のグローバルインストール先
 
-# 言語とCLIツールのバージョン管理 (~/.config/mise/config.toml)
-if command -v mise >/dev/null 2>&1; then
-    eval "$(mise activate zsh)"
-else
-    echo "'mise' is not installed. Run ~/.dotfiles/bootstrap.sh"
-fi
+# 重複を除く (tmux の中で読み直しても PATH が伸びない)。
+# Homebrew (macOS) は .zshenv でも足しているが、/etc/zprofile (path_helper) が後ろに回すのでここで前に戻す
+typeset -U path
+path=($HOME/.local/bin /opt/homebrew/{bin,sbin,opt/libpq/bin}(N/) $PNPM_HOME $HOME/.cargo/bin $GOPATH/bin $path)
 
-# pnpm のグローバルインストール先
-export PNPM_HOME="$HOME/.local/share/pnpm"
-case ":$PATH:" in
-    *":$PNPM_HOME:"*) ;;
-    *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-
-# flatpak
-if command -v flatpak >/dev/null 2>&1; then
-    export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS"
+# flatpak のアプリをランチャーに出す (未設定なら標準の場所も残す)
+if (( $+commands[flatpak] )); then
+    export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 fi
 
 # Bitwarden の ssh-agent (使っているマシンだけ)
-[[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+[[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
 
-#----------------------------------------------------------
-# エイリアス・関数
-#----------------------------------------------------------
-if command -v lsd >/dev/null 2>&1; then
-    alias ll='lsd -lga -S'
-    alias la='lsd -a'
-    alias ls='lsd'
-    alias lt='lsd --tree'
-else
-    echo "'lsd' is not installed."
-fi
-command -v rg >/dev/null 2>&1 || echo "'ripgrep(rg)' is not installed."
-
-# クリップボードへコピー (OS ごとに切り替え)
-clipcopy() {
-    if command -v pbcopy >/dev/null 2>&1; then pbcopy
-    elif command -v clip.exe >/dev/null 2>&1; then clip.exe
-    elif command -v xsel >/dev/null 2>&1; then xsel -bi
-    else xclip -selection clipboard
-    fi
-}
-
-function G() {
-    [[ $1 ]] && filename=$1 || filename="main.cpp"
-    command g++ -g -std=gnu++17 -Wall -Wextra -Wshadow -Wconversion -Wno-sign-conversion -Wfloat-equal -Wno-char-subscripts -ftrapv -fstack-protector-all -fsanitize=address,undefined ./$filename
-}
-
-# man page culorize
-man() {
-    env \
-        LESS_TERMCAP_mb=$(printf "\e[1;94m") \
-        LESS_TERMCAP_md=$(printf "\e[1;94m") \
-        LESS_TERMCAP_me=$(printf "\e[0m") \
-        LESS_TERMCAP_se=$(printf "\e[0m") \
-        LESS_TERMCAP_so=$(printf "\e[1;44;33m") \
-        LESS_TERMCAP_ue=$(printf "\e[0m") \
-        LESS_TERMCAP_us=$(printf "\e[1;35m") \
-        man "$@"
-}
-
-#----------------------------------------------------------
-# fzf
-#----------------------------------------------------------
-if command -v fzf >/dev/null 2>&1; then
-    source <(fzf --zsh) # Ctrl-R / Ctrl-T / Alt-C
-    export RUNEWIDTH_EASTASIAN=0
-    if command -v bat >/dev/null 2>&1; then
-        export FZF_DEFAULT_OPTS="--height 80% --layout=reverse --border --inline-info --preview 'bat --color=always --style=header,grid --line-range :100 {}'"
-    else
-        export FZF_DEFAULT_OPTS="--height 80% --layout=reverse --border --inline-info --preview 'head -100 {}'"
-    fi
-    if command -v rg >/dev/null 2>&1; then
-        export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
-    fi
-else
-    echo "'fzf' is not installed."
-fi
-#git branch
-alias -g B='`git branch --all | grep -v HEAD | fzf -m --preview "" | sed "s/.* //" | sed "s#remotes/[^/]*/##"`'
-#file alias
-alias -g F='"`fzf`"'
-#cd
-fcd() {
-    local dir
-    dir=$(find ${1:-.} -path '*/\.*' -prune \
-        -o -type d -print 2> /dev/null | fzf +m --preview 'ls -al {} | head -200') &&
-        cd "$dir"
-}
-
-alias glNoGraph='git log --color=always --format="%C(auto)%h%d %s %C(black)%C(bold)%cr% C(auto)%an" "$@"'
-_gitLogLineToHash="echo {} | grep -o '[a-f0-9]\{7\}' | head -1"
-_viewGitLogLine="$_gitLogLineToHash | xargs -I % sh -c 'git show --color=always % | delta'"
-
-# fcoc_preview - checkout git commit with previews
-fcoc() {
-    local commit
-    commit=$( glNoGraph |
-        fzf --no-sort --reverse --tiebreak=index --no-multi \
-        --ansi --preview="$_viewGitLogLine" ) &&
-        git checkout $(echo "$commit" | sed "s/ .*//")
-}
-
-# fco - checkout git branch/tag
-fco() {
-    local tags branches target
-    branches=$(
-        git --no-pager branch --all \
-            --format="%(if)%(HEAD)%(then)%(else)%(if:equals=HEAD)%(refname:strip=3)%(then)%(else)%1B[0;34;1mbranch%09%1B[m%(refname:short)%(end)%(end)" \
-        | sed '/^$/d') || return
-    tags=$(
-        git --no-pager tag | awk '{print "\x1b[35;1mtag\x1b[m\t" $1}') || return
-    target=$(
-        (echo "$branches"; echo "$tags") |
-        fzf --no-hscroll --no-multi -n 2 \
-            --ansi) || return
-    git checkout $(awk '{print $2}' <<<"$target" )
-}
-
-# fshow_preview - git commit browser with previews
-fshow() {
-    glNoGraph |
-        fzf --no-sort --reverse --tiebreak=index --no-multi \
-        --ansi --preview="$_viewGitLogLine" \
-        --header "enter to view, alt-y to copy hash" \
-        --bind "enter:execute:$_viewGitLogLine   | less -R" \
-        --bind "alt-y:execute:$_gitLogLineToHash | clipcopy"
-}
+# 言語と CLI ツール (~/.config/mise/config.toml)。無いマシンでは ~/.dotfiles/bootstrap.sh を実行する
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 
 #----------------------------------------------------------
 # zsh プラグイン (zinit)
@@ -170,7 +59,6 @@ if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
         print -P "%F{33} %F{34}Installation successful.%f%b" || \
         print -P "%F{160} The clone has failed.%f%b"
 fi
-
 source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
 autoload -Uz _zinit
 (( ${+_comps} )) && _comps[zinit]=_zinit
@@ -190,6 +78,107 @@ zinit wait lucid light-mode for \
         zsh-users/zsh-autosuggestions
 
 #----------------------------------------------------------
+# エイリアスと関数
+#----------------------------------------------------------
+if (( $+commands[lsd] )); then
+    alias ls='lsd'
+    alias ll='lsd -lga -S'
+    alias la='lsd -a'
+    alias lt='lsd --tree'
+fi
+
+# クリップボードへコピー (OS ごとに切り替え)
+clipcopy() {
+    if (( $+commands[pbcopy] )); then pbcopy
+    elif (( $+commands[clip.exe] )); then clip.exe
+    elif (( $+commands[xsel] )); then xsel -bi
+    else xclip -selection clipboard
+    fi
+}
+
+# man を色付きで
+man() {
+    env \
+        LESS_TERMCAP_mb=$'\e[1;94m' \
+        LESS_TERMCAP_md=$'\e[1;94m' \
+        LESS_TERMCAP_me=$'\e[0m' \
+        LESS_TERMCAP_se=$'\e[0m' \
+        LESS_TERMCAP_so=$'\e[1;44;33m' \
+        LESS_TERMCAP_ue=$'\e[0m' \
+        LESS_TERMCAP_us=$'\e[1;35m' \
+        man "$@"
+}
+
+#----------------------------------------------------------
+# fzf
+#----------------------------------------------------------
+if (( $+commands[fzf] )); then
+    source <(fzf --zsh) # Ctrl-R 履歴 / Ctrl-T ファイル / Alt-C ディレクトリ移動
+    export RUNEWIDTH_EASTASIAN=0
+    if (( $+commands[bat] )); then
+        export FZF_DEFAULT_OPTS="--height 80% --layout=reverse --border --inline-info --preview 'bat --color=always --style=header,grid --line-range :100 {}'"
+    else
+        export FZF_DEFAULT_OPTS="--height 80% --layout=reverse --border --inline-info --preview 'head -100 {}'"
+    fi
+    (( $+commands[rg] )) && export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
+fi
+
+# B: ブランチを fzf で選んで展開 (例: git checkout B) / F: ファイルを fzf で選んで展開
+# どちらもグローバルエイリアスなので、コマンド中の単独の B / F はどこでも展開される
+alias -g B='`git branch --all | grep -v HEAD | fzf -m --preview "" | sed "s/.* //" | sed "s#remotes/[^/]*/##"`'
+alias -g F='"`fzf`"'
+
+# fcd: サブディレクトリを fzf で選んで移動
+fcd() {
+    local dir
+    dir=$(find ${1:-.} -path '*/\.*' -prune \
+        -o -type d -print 2> /dev/null | fzf +m --preview 'ls -al {} | head -200') &&
+        cd "$dir"
+}
+
+# git log を 1 行ずつ (fzf の入力用)
+glNoGraph() {
+    git log --color=always --format="%C(auto)%h%d %s %C(black)%C(bold)%cr% C(auto)%an" "$@"
+}
+_gitLogLineToHash="echo {} | grep -o '[a-f0-9]\{7\}' | head -1"
+_viewGitLogLine="$_gitLogLineToHash | xargs -I % sh -c 'git show --color=always % | delta'"
+
+# fcoc: コミットを選んで checkout
+fcoc() {
+    local commit
+    commit=$( glNoGraph |
+        fzf --no-sort --reverse --tiebreak=index --no-multi \
+        --ansi --preview="$_viewGitLogLine" ) &&
+        git checkout $(echo "$commit" | sed "s/ .*//")
+}
+
+# fco: ブランチ / タグを選んで checkout
+fco() {
+    local tags branches target
+    branches=$(
+        git --no-pager branch --all \
+            --format="%(if)%(HEAD)%(then)%(else)%(if:equals=HEAD)%(refname:strip=3)%(then)%(else)%1B[0;34;1mbranch%09%1B[m%(refname:short)%(end)%(end)" \
+        | sed '/^$/d') || return
+    tags=$(
+        git --no-pager tag | awk '{print "\x1b[35;1mtag\x1b[m\t" $1}') || return
+    target=$(
+        (echo "$branches"; echo "$tags") |
+        fzf --no-hscroll --no-multi -n 2 \
+            --ansi) || return
+    git checkout $(awk '{print $2}' <<<"$target" )
+}
+
+# fshow: コミットを眺める (Enter で表示 / Alt-y でハッシュをコピー)
+fshow() {
+    glNoGraph |
+        fzf --no-sort --reverse --tiebreak=index --no-multi \
+        --ansi --preview="$_viewGitLogLine" \
+        --header "enter to view, alt-y to copy hash" \
+        --bind "enter:execute:$_viewGitLogLine   | less -R" \
+        --bind "alt-y:execute:$_gitLogLineToHash | clipcopy"
+}
+
+#----------------------------------------------------------
 # 長いコマンドが終わったらデスクトップ通知 (bin/notify)
 #----------------------------------------------------------
 NOTIFY_MIN_SECONDS=10 # これ以上かかったら通知
@@ -204,7 +193,7 @@ _notify_precmd() {
     sec=$(( EPOCHREALTIME - _notify_start )); _notify_start=
     (( sec >= NOTIFY_MIN_SECONDS )) || return 0
     [[ ${${(z)_notify_cmd}[1]} == ${~NOTIFY_IGNORE} ]] && return 0
-    command -v notify >/dev/null || return 0
+    (( $+commands[notify] )) || return 0
     if (( st )); then
         notify "✘ 失敗 (exit $st, ${sec%.*}s)" "$_notify_cmd" &!
     else
@@ -215,10 +204,7 @@ autoload -Uz add-zsh-hook
 add-zsh-hook preexec _notify_preexec
 add-zsh-hook precmd _notify_precmd
 
-# Alacritty を開いたら tmux に入る（サーバーが落ちていれば tmux-claude が前回の構成を復元する）
-if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && command -v tmux >/dev/null; then
-    exec tmux new-session -A -s 0
-fi
-
-# プロンプト (p10k configure で作り直すか ~/.p10k.zsh を編集)
+#----------------------------------------------------------
+# プロンプト (~/.p10k.zsh。作り直すなら p10k configure)
+#----------------------------------------------------------
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

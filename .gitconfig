@@ -3,10 +3,6 @@
   me   = !git config --get-regexp user
   lg   = log --decorate --oneline --graph
 
-[diff]
-  algorithm = histogram
-#[include]
-#	path = ~/.gitconfig_shared
 [user]
   email = 4nm1tsu@4nm1tsu.com
   name = 4nm1tsu
@@ -15,7 +11,6 @@
 
 [core]
   pager = delta # git-delta
-  excludesfile = ~/.gitignore
   editor = nvim
   quotepath = false
 
@@ -24,13 +19,14 @@
   line-numbers = true # git-delta
   side-by-side = true
 
-# git config --global credential.helper storeで認証情報を~/.git-credentialsに保存
+# GitHub 以外 (Hugging Face など) の認証情報は ~/.git-credentials に保存。GitHub は下の gh を使う
 [credential]
   helper = store
 [merge]
   tool = nvimdiff
   conflictstyle = diff3 # git-delta
 [diff]
+  algorithm = histogram
   tool = nvimdiff
   colorMoved = default
 [difftool "nvimdiff"]

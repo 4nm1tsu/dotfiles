@@ -15,11 +15,14 @@ step 'OS packages'
 if [ "$(uname -s)" = Darwin ]; then
   command -v brew >/dev/null || { echo 'Homebrew を先に入れてください: https://brew.sh' >&2; exit 1; }
   # bash: tmux-claude-restore が bash 4+ を使う(macOS 標準は 3.2)
+  # libpq: psql (keg-only なので .zshrc で PATH に足している)。sqlite3 は macOS に最初からある
   brew install zsh tmux git bash libpq
+  [ -d /Applications/Alacritty.app ] || brew install --cask alacritty
 elif command -v apt-get >/dev/null; then
   sudo apt-get update
   # build-essential など: tree-sitter パーサー、avante、ruby のビルド用 / xsel: クリップボード / postgresql-client: dadbod / libnotify-bin: notify-send (bin/notify)
-  sudo apt-get install -y zsh tmux git curl unzip build-essential pkg-config xsel postgresql-client libnotify-bin \
+  # sqlite3: dadbod の SQLite 接続 / sshfs: remote-sshfs.nvim
+  sudo apt-get install -y zsh tmux git curl unzip build-essential pkg-config xsel postgresql-client libnotify-bin sqlite3 sshfs \
     libssl-dev libyaml-dev zlib1g-dev libffi-dev libreadline-dev
 else
   echo 'apt / brew が見つからないので OS パッケージは手動で入れてください(zsh tmux git curl unzip make cc)' >&2
@@ -33,7 +36,10 @@ export PATH="$HOME/.local/bin:$PATH"
 command -v mise >/dev/null || curl -fsSL https://mise.run | sh
 mise trust "$DOT/mise/config.toml"
 # GitHub API の回数制限を避けるため、gh でログイン済みならそのトークンを使う
-command -v gh >/dev/null && gh auth status >/dev/null 2>&1 && export MISE_GITHUB_TOKEN=$(gh auth token)
+if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
+  MISE_GITHUB_TOKEN=$(gh auth token)
+  export MISE_GITHUB_TOKEN
+fi
 mise install
 eval "$(mise activate bash)"
 export PATH="$HOME/.local/share/mise/shims:$PATH"
@@ -59,6 +65,7 @@ step '完了'
 cat <<'EOF'
 新しいシェルを開けば使えます。手動で必要なもの:
   - フォント: Nerd Font 入りのフォント(Cica など)を入れて端末で設定
+  - Alacritty (Linux): rustup を入れてから cargo install alacritty (WSL は Windows Terminal を使う)
   - gh auth login (GitHub)
   - Docker: macOS / Windows(WSL) は Docker Desktop、Linux は Docker Engine (https://docs.docker.com/engine/install/)
   - Claude Code: curl -fsSL https://claude.ai/install.sh | bash

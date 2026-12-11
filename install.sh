@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dotfiles のシンボリックリンクを張る(何度実行してもよい)。ツールのインストールまでするなら bootstrap.sh。
 DOT_DIRECTORY=~/.dotfiles
-cd ${DOT_DIRECTORY}
+cd "$DOT_DIRECTORY" || exit 1
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 
 # 既存の実体ファイル/ディレクトリは .bak-日時 に退避してからリンクする
@@ -23,6 +23,7 @@ done
 # ~/.config 以下
 link "$DOT_DIRECTORY/nvim" "$config_home/nvim"
 link "$DOT_DIRECTORY/mise/config.toml" "$config_home/mise/config.toml"
+link "$DOT_DIRECTORY/git/ignore" "$config_home/git/ignore"
 
 # 自作スクリプト
 for f in "$DOT_DIRECTORY"/bin/*; do

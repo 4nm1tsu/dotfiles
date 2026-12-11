@@ -1,0 +1,2 @@
+# すべてのリポジトリで無視するファイル (~/.config/git/ignore -> ~/.dotfiles/git/ignore。git の標準の場所)
+**/.claude/settings.local.json

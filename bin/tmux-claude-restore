@@ -9,7 +9,7 @@ if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
   echo "tmux-claude-restore: bash 4+ required (macOS: brew install bash)" >&2; exit 1
 fi
 max=${TMUX_CLAUDE_MAX_WINDOWS:-40}
-auto= dry=
+auto='' dry=''
 while [ $# -gt 0 ]; do
   case $1 in --auto) auto=1 ;; --dry-run) dry=1 ;; *) break ;; esac; shift
 done
@@ -79,7 +79,7 @@ placeholder() {
 
 declare -A target layout ph
 active_panes=() active_window=
-while IFS=$'\x1f' read -r sess win name lay pane path sid ccwd wact pact; do
+while IFS=$'\x1f' read -r sess win name lay _pane path sid ccwd wact pact; do
   key="$sess:$win"
   [ -n "$ccwd" ] && path=$ccwd
   [ -d "$path" ] || path=$HOME
