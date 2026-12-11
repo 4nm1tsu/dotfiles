@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# cr: 名前を付けた Claude Code のセッションを、ディレクトリに関係なく一覧して再開する
+#   cr        名前付き (/rename や claude -n) のセッションだけ
+#   cr -a     名前の無いセッションも (AI が付けたタイトルで表示)
+#   cr -l     一覧を出すだけ
+# fzf で選んで Enter。Tab で複数選ぶと、tmux の中ならそれぞれ新しいウィンドウで開く。
+# 名前は ~/.claude/projects/*/<id>.jsonl の custom-title 行から読む (Claude Code の内部形式なので、変わったら直す)
+set -euo pipefail
+all=0 list=0
+for a in "$@"; do
+  case $a in
+    -a) all=1 ;;
+    -l) list=1 ;;
+    *) echo "usage: cr [-a] [-l]" >&2; exit 2 ;;
+  esac
+done
+
+# 1 セッション 1 行: 更新日時 \t 名前 \t ディレクトリ \t セッションID (新しい順)。macOS でも動くよう Python で読む
+sessions() {
+  ALL=$all python3 - <<'EOF'
+import glob, json, mmap, os, time
+home = os.path.expanduser('~')
+rows = []
+
+def last(mm, key):
+    """mm の中で key を含む最後の行を JSON として返す (ファイル全体を読まずに末尾から探す)"""
+    i = mm.rfind(key)
+    if i < 0:
+        return None
+    a = mm.rfind(b'\n', 0, i) + 1
+    b = mm.find(b'\n', i)
+    try:
+        return json.loads(mm[a:b if b >= 0 else len(mm)])
+    except ValueError:
+        return None
+
+for f in glob.glob(os.path.join(home, '.claude/projects/*/*.jsonl')):
+    if os.path.getsize(f) == 0:
+        continue
+    with open(f, 'rb') as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+        t = last(mm, b'"type":"custom-title"')
+        title = t and t.get('customTitle')
+        a = None if title else last(mm, b'"type":"ai-title"')
+        ai = a and (a.get('aiTitle') or a.get('title'))
+        c = last(mm, b'"cwd":"')
+        cwd = c and c.get('cwd')
+    if not cwd:
+        continue
+    if not title:
+        if os.environ.get('ALL') != '1':
+            continue
+        title = '(%s)' % (ai or '無題')
+    m = os.path.getmtime(f)
+    short = '~' + cwd[len(home):] if cwd.startswith(home) else cwd
+    rows.append((m, '\t'.join([time.strftime('%m/%d %H:%M', time.localtime(m)), title.replace('\t', ' '), short,
+                               os.path.basename(f)[:-len('.jsonl')]])))
+for _, r in sorted(rows, reverse=True):
+    print(r)
+EOF
+}
+
+if [ "$list" = 1 ]; then
+  sessions | cut -f1-3 | column -t -s $'\t'
+  exit 0
+fi
+
+picked=$(sessions | fzf --multi --delimiter=$'\t' --with-nth=1,2,3 --tabstop=2 \
+  --header 'Enter: 再開 / Tab: 複数選択 (tmux の中なら別ウィンドウで開く)' --preview '' ) || exit 0
+
+count=$(printf '%s\n' "$picked" | wc -l)
+if [ "$count" -gt 1 ] && [ -z "${TMUX:-}" ]; then
+  echo "複数を一度に開くのは tmux の中だけです。1 つ選んでください。" >&2
+  exit 1
+fi
+
+printf '%s\n' "$picked" | while IFS=$'\t' read -r _ title cwd id; do
+  dir=${cwd/#\~/$HOME}
+  if [ -n "${TMUX:-}" ] && [ "$count" -gt 1 ]; then
+    tmux new-window -c "$dir" -n "$title" "claude --resume $id; exec \$SHELL"
+  else
+    cd "$dir" && exec claude --resume "$id"
+  fi
+done
