@@ -79,7 +79,9 @@ zinit wait lucid light-mode for \
     blockf atpull'zinit creinstall -q .' \
         zsh-users/zsh-completions \
     atload'!_zsh_autosuggest_start' \
-        zsh-users/zsh-autosuggestions
+        zsh-users/zsh-autosuggestions \
+    has'fzf' \
+        junegunn/fzf-git.sh # Ctrl-G Ctrl-B ブランチ / Ctrl-H コミット / Ctrl-F ファイル / Ctrl-S stash ... (fzf の章も参照)
 
 #----------------------------------------------------------
 # エイリアスと関数
@@ -127,6 +129,9 @@ if (( $+commands[fzf] )); then
     (( $+commands[rg] )) && export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
 fi
 
+# git の一覧を fzf で選んでコマンドラインに入れる (fzf-git.sh。プラグインの章で読み込む)
+#   Ctrl-G に続けて: Ctrl-B ブランチ / Ctrl-H コミット / Ctrl-F 変更ファイル / Ctrl-T タグ
+#                    Ctrl-R リモート / Ctrl-S stash / Ctrl-W worktree / Ctrl-L reflog / ? で一覧
 # B: ブランチを fzf で選んで展開 (例: git checkout B) / F: ファイルを fzf で選んで展開
 # どちらもグローバルエイリアスなので、コマンド中の単独の B / F はどこでも展開される
 alias -g B='`git branch --all | grep -v HEAD | fzf -m --preview "" | sed "s/.* //" | sed "s#remotes/[^/]*/##"`'
