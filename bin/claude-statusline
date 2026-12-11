@@ -38,7 +38,7 @@ colored() {
 [ -n "$pct" ] && out+="${sep}ctx $(colored "$pct")"
 
 # 週の利用制限 (Pro/Max のときだけ来る)
-[ -n "$d7" ] && out+="${sep}週 $(colored "$d7")"
+[ -n "$d7" ] && out+="${sep}wk $(colored "$d7")"
 
 out+="${sep}${dim}\$$(printf '%.2f' "$cost")${reset}"
 
