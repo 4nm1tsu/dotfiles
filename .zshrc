@@ -46,11 +46,6 @@ fi
 # Bitwarden の ssh-agent (使っているマシンだけ)
 [[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
 
-# ac-library (競プロ)
-if [[ -z $TMUX ]]; then
-    export CPLUS_INCLUDE_PATH="$CPLUS_INCLUDE_PATH:$HOME/ac-library"
-fi
-
 #----------------------------------------------------------
 # エイリアス・関数
 #----------------------------------------------------------
