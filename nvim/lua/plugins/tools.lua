@@ -2,7 +2,11 @@
 return {
   -- DB ------------------------------------------------------------------------
   { 'tpope/vim-dadbod', cmd = 'DB', lazy = true },
-  { 'kristijanhusak/vim-dadbod-completion', ft = { 'sql', 'mysql', 'plsql' }, lazy = true },
+  {
+    'kristijanhusak/vim-dadbod-completion',
+    ft = { 'sql', 'mysql', 'plsql' },
+    dependencies = { 'tpope/vim-dadbod' }, -- db#resolve を使う
+  },
   {
     'kristijanhusak/vim-dadbod-ui',
     cmd = { 'DBUI', 'DBUIToggle', 'DBUIAddConnection', 'DBUIFindBuffer' },

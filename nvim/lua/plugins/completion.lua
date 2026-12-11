@@ -83,16 +83,26 @@ return {
       sources = {
         default = { 'lsp', 'path', 'snippets', 'buffer' },
         per_filetype = {
-          sql = { 'dadbod', 'snippets', 'buffer' },
-          mysql = { 'dadbod', 'snippets', 'buffer' },
-          plsql = { 'dadbod', 'snippets', 'buffer' },
+          sql = { 'lsp', 'dadbod', 'snippets', 'buffer' },
+          mysql = { 'lsp', 'dadbod', 'snippets', 'buffer' },
+          plsql = { 'lsp', 'dadbod', 'snippets', 'buffer' },
           lua = { inherit_defaults = true, 'lazydev' },
           markdown = { inherit_defaults = true, 'emoji' },
           gitcommit = { inherit_defaults = true, 'emoji' },
         },
         providers = {
           lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
-          dadbod = { name = 'Dadbod', module = 'vim_dadbod_completion.blink' },
+          dadbod = {
+            name = 'Dadbod',
+            module = 'vim_dadbod_completion.blink',
+            -- 接続用のクライアント(psql など)がないとエラーになり、ほかの候補まで出なくなるので無効にする
+            enabled = function()
+              local url = vim.b.db or vim.g.db
+              if type(url) ~= 'string' then return false end
+              local client = ({ postgres = 'psql', postgresql = 'psql', mysql = 'mysql', mariadb = 'mariadb', sqlite = 'sqlite3' })[url:match('^(%w+):')]
+              return client == nil or vim.fn.executable(client) == 1
+            end,
+          },
           emoji = { name = 'Emoji', module = 'blink-emoji', score_offset = 15 },
         },
       },

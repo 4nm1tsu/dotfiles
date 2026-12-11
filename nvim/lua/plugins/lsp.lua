@@ -17,6 +17,7 @@ local servers = {
   'intelephense', -- coc-phpls
   'jsonls', -- coc-json
   'lua_ls', -- coc-lua
+  'postgres_lsp', -- PostgreSQL: DB のスキーマを使った補完 / hover / 型チェック / フォーマット
   'pyright', -- coc-pyright
   'ruff', -- python の lint / format / import 整理 (旧 flake8 + black + isort。ruff format は black 互換)
   'taplo', -- coc-toml
@@ -34,7 +35,7 @@ local tools = {
   'htmlhint', -- coc-htmlhint
   'cspell', -- coc-spell-checker
   'stylua',
-  'sql-formatter', -- coc-sql
+  'sql-formatter', -- coc-sql (postgres_lsp が使えないときの SQL フォーマッタ)
 }
 
 -- サーバーごとの設定(nvim-lspconfig の既定値に上書きマージされる)
@@ -52,6 +53,12 @@ local server_settings = {
       },
     }
   end,
+  postgres_lsp = {
+    -- 既定ではプロジェクトに postgres-language-server.jsonc があるときだけ起動する。
+    -- 設定ファイルがなくても起動させ、接続先は dadbod から渡す(下の sync_postgres_connection)
+    workspace_required = false,
+    root_markers = { 'postgres-language-server.jsonc', '.git' },
+  },
   lua_ls = {
     settings = { Lua = { workspace = { checkThirdParty = false }, telemetry = { enable = false } } },
   },
@@ -82,6 +89,30 @@ local server_settings = {
     }
   end)(),
 }
+
+-- postgres_lsp に dadbod の接続先(b:db / g:db)とフォーマット設定を渡す。
+-- DBUI のクエリバッファや :GripConnect / :DB で選んだ DB のスキーマで補完できるようになる。
+-- プロジェクトの postgres-language-server.jsonc や DATABASE_URL / PG* 環境変数より優先される。
+local pg_format = { enabled = true, keywordCase = 'upper', constantCase = 'upper', typeCase = 'lower' }
+local pg_sent = {}
+local function sync_postgres_connection(buf)
+  local client = vim.lsp.get_clients({ bufnr = buf, name = 'postgres_lsp' })[1]
+  if not client then return end
+  local url = vim.b[buf].db
+  if type(url) ~= 'string' or url == '' then url = vim.g.db end
+  local db = nil
+  if type(url) == 'string' and url:match('^postgres') then db = { connectionString = url } end
+  local key = client.id .. '|' .. (db and db.connectionString or '')
+  if pg_sent[client.id] == key then return end
+  pg_sent[client.id] = key
+  client:request('pgls/set_configuration_overrides', { overrides = { format = pg_format, db = db } }, function(err)
+    if err then
+      vim.notify('postgres_lsp: ' .. (err.message or vim.inspect(err)), vim.log.levels.WARN)
+    elseif db then
+      vim.notify('postgres_lsp: ' .. (db.connectionString:gsub('://([^:/@]+):[^@]*@', '://%1:***@')), vim.log.levels.INFO)
+    end
+  end, buf)
+end
 
 -- 旧 coc のキーマップを LSP の同等機能に割り当てる
 local function on_attach(args)
@@ -146,6 +177,8 @@ local function on_attach(args)
     vim.lsp.codelens.enable(true, { bufnr = buf })
   end
 
+  if client.name == 'postgres_lsp' then sync_postgres_connection(buf) end
+
   if client:supports_method('textDocument/documentSymbol') then
     require('nvim-navic').attach(client, buf)
   end
@@ -167,6 +200,17 @@ return {
         group = vim.api.nvim_create_augroup('config_lsp', {}),
         callback = on_attach,
       })
+
+      -- 接続先を切り替えたら(:GripConnect など)バッファに入り直すか :PgSyncConnection で反映
+      vim.api.nvim_create_autocmd('BufEnter', {
+        group = vim.api.nvim_create_augroup('config_postgres', {}),
+        pattern = { '*.sql', '*.pgsql' },
+        callback = function(args) sync_postgres_connection(args.buf) end,
+      })
+      vim.api.nvim_create_user_command('PgSyncConnection', function()
+        pg_sent = {}
+        sync_postgres_connection(vim.api.nvim_get_current_buf())
+      end, { desc = 'dadbod の接続先を postgres_lsp に反映する' })
 
       vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
       for name, settings in pairs(server_settings) do
@@ -196,6 +240,9 @@ return {
     },
     opts = {
       default_format_opts = { lsp_format = 'fallback' },
+      formatters = {
+        sql_formatter = { prepend_args = { '--language', 'postgresql', '--config', '{"keywordCase":"upper"}' } },
+      },
       formatters_by_ft = {
         python = { 'ruff_organize_imports', 'ruff_format' },
         javascript = { 'prettier' },
@@ -203,7 +250,8 @@ return {
         typescript = { 'prettier' },
         typescriptreact = { 'prettier' },
         vue = { 'prettier' },
-        sql = { 'sql_formatter' },
+        -- postgres_lsp が付いていればそれで整形(Postgres のパーサー準拠)、なければ sql-formatter
+        sql = { 'sql_formatter', lsp_format = 'prefer' },
         json = { 'prettier' },
         html = { 'prettier' },
         css = { 'stylelint' },

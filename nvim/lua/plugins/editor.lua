@@ -144,16 +144,16 @@ return {
   },
 
   {
-    'iamcco/markdown-preview.nvim',
-    ft = 'markdown',
-    cmd = { 'MarkdownPreview', 'MarkdownPreviewToggle' },
-    build = function() vim.fn['mkdp#util#install']() end,
-    init = function()
-      vim.g.mkdp_open_to_the_world = 1 -- preview server available to others in your network
-      vim.g.mkdp_echo_preview_url = 1
-      vim.g.mkdp_page_title = '「${name}」'
+    -- ブラウザでライブプレビュー(旧 markdown-preview.nvim。Node 不要、スクロール同期あり)
+    'brianhuster/live-preview.nvim',
+    cmd = 'LivePreview',
+    keys = { { '<Space>m', '<cmd>LivePreview start<CR>', ft = { 'markdown', 'html', 'asciidoc', 'svg' }, silent = true } },
+    config = function()
+      require('livepreview.config').set({
+        address = '0.0.0.0', -- 旧 mkdp_open_to_the_world: 同じネットワークの他の端末からも見られる
+        picker = 'telescope',
+      })
     end,
-    keys = { { '<Space>m', '<Plug>MarkdownPreview', ft = 'markdown', silent = true } },
   },
 
   {
