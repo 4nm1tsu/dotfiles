@@ -1,2 +1,2 @@
-source "$HOME/.cargo/env"
-export AVANTE_OPENAI_API_KEY=""
+# Rust (cargo) を入れているマシンだけ
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

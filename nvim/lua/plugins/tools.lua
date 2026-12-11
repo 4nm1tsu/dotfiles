@@ -67,7 +67,7 @@ return {
     cmd = 'MCPHub',
     lazy = true,
     dependencies = { 'nvim-lua/plenary.nvim' },
-    build = 'npm install -g mcp-hub@latest && (command -v nodenv >/dev/null && nodenv rehash || true)',
+    -- mcp-hub 本体は mise で入れる (mise/config.toml の npm:mcp-hub)
     opts = { auto_approve = true },
   },
   {
@@ -109,15 +109,28 @@ return {
       end,
       -- Using function prevents requiring mcphub before it's loaded
       custom_tools = function() return { require('mcphub.extensions.avante').mcp_tool() } end,
-      provider = 'openai',
+      provider = 'ollama',
       providers = {
-        openai = { model = 'REMOVED' },
         ollama = {
           endpoint = 'http://127.0.0.1:11434/v1',
           model = 'Llama-3-ELYZA-JP-8B-q4_k_m.gguf:latest',
         },
       },
     },
+    config = function(_, opts)
+      -- マシン固有のプロバイダ設定(仕事用など)は dotfiles に入れず、
+      -- ~/.config/avante.local.lua に `return { provider = ..., providers = { ... } }` の形で書く
+      local path = vim.fn.expand('~/.config/avante.local.lua')
+      if vim.uv.fs_stat(path) then
+        local ok, local_opts = pcall(dofile, path)
+        if ok and type(local_opts) == 'table' then
+          opts = vim.tbl_deep_extend('force', opts, local_opts)
+        else
+          vim.notify('avante.local.lua: ' .. tostring(local_opts), vim.log.levels.WARN)
+        end
+      end
+      require('avante').setup(opts)
+    end,
   },
 
   -- その他 --------------------------------------------------------------------

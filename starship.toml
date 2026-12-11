@@ -1,0 +1,79 @@
+# starship のプロンプト設定 (旧 powerlevel10k)。~/.config/starship.toml -> ~/.dotfiles/starship.toml
+# 2行構成: 1行目に OS / ディレクトリ / git、右側に終了コード / 実行時間 / ジョブ / 言語の版
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+format = """
+[╭─](240)$os$directory$git_branch$git_state$git_status$fill$status$cmd_duration$jobs$nodejs$python$golang$ruby$java$rust$username$hostname[─╮](240)
+[╰─](240)$character"""
+
+[fill]
+symbol = '·'
+style = '240'
+
+[os]
+disabled = false
+style = 'bold white'
+format = '[$symbol]($style) '
+
+[os.symbols]
+Ubuntu = "\uf31b"
+Debian = "\uf306"
+Arch = "\uf303"
+Fedora = "\uf30a"
+Linux = "\uf17c"
+Macos = "\uf179"
+Windows = "\uf17a"
+
+[directory]
+style = 'bold blue'
+truncation_length = 4
+truncation_symbol = '…/'
+read_only = " \uf023"
+
+[git_branch]
+symbol = "\ue0a0 "
+style = 'bold green'
+format = '[$symbol$branch]($style) '
+
+[git_status]
+style = 'yellow'
+format = '([$all_status$ahead_behind]($style) )'
+
+[status]
+disabled = false
+symbol = '✘ '
+format = '[$symbol$status]($style) '
+
+[cmd_duration]
+min_time = 3000
+format = "[\uf017 $duration]($style) "
+style = 'yellow'
+
+[jobs]
+symbol = "\uf013 "
+format = '[$symbol$number]($style) '
+
+[nodejs]
+format = '[$symbol$version]($style) '
+[python]
+format = '[$symbol$version( \($virtualenv\))]($style) '
+[golang]
+format = '[$symbol$version]($style) '
+[ruby]
+format = '[$symbol$version]($style) '
+[java]
+format = '[$symbol$version]($style) '
+[rust]
+format = '[$symbol$version]($style) '
+
+# ssh 先やユーザーが違うときだけ user@host を出す
+[username]
+format = '[$user]($style)'
+[hostname]
+format = '[@$hostname]($style) '
+
+[character]
+success_symbol = '[❯](bold green)'
+error_symbol = '[❯](bold red)'
+vimcmd_symbol = '[❮](bold green)'

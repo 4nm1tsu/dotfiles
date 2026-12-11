@@ -1,0 +1,44 @@
+# mise: 言語とCLIツールのバージョン管理 (旧 anyenv)。~/.config/mise/config.toml -> ~/.dotfiles/mise/config.toml
+# 新しいマシンでは `mise install` でここに書いたものが全部入る。
+# マシン固有のもの(仕事用ツールなど)は ~/.config/mise/config.local.toml に書く(dotfiles には入れない)。
+
+[settings]
+# プロジェクトの .nvmrc / .node-version / .python-version をそのまま読む
+idiomatic_version_file_enable_tools = ["node", "python"]
+
+[tools]
+# 言語 (旧 anyenv の global と同じ版)
+node = "24.12.0"
+python = "3.13" # 旧 3.10.6 は 2026-10 で EOL
+go = "1.21.2"
+ruby = "3.1.2"
+java = "17"
+
+# エディタとシェル周り
+"aqua:neovim/neovim" = "0.13.0"
+tree-sitter = "latest" # nvim-treesitter のパーサービルド
+starship = "latest"
+ripgrep = "latest"
+fd = "latest"
+fzf = "latest"
+bat = "latest"
+delta = "latest"
+lsd = "latest"
+jq = "latest"
+gh = "latest"
+
+# パッケージマネージャ
+uv = "latest"
+pnpm = "latest"
+
+# 言語ごとのグローバルツール (旧 npm -g / pip / go install)
+# 週間ダウンロード数が少ないパッケージは mise(aube) が拒否するので、確認のうえ個別に許可
+"npm:mcp-hub" = { version = "latest", allow_low_downloads = true } # avante の MCP (mcphub.nvim)
+"npm:neovim" = "latest" # Neovim の node プロバイダ
+# aicommit2: 依存 (@github/copilot-sdk) が aube の trust policy で止まるため保留
+"npm:atcoder-cli" = { version = "latest", allow_low_downloads = true }
+"pipx:online-judge-tools" = "latest" # oj
+"pipx:fonttools" = "latest" # フォント作成 (pyftsubset など)
+golangci-lint = "latest"
+"go:golang.org/x/tools/cmd/goimports" = "latest"
+"go:github.com/go-delve/delve/cmd/dlv" = "latest"
