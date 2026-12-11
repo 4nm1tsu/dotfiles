@@ -4,6 +4,10 @@
 #   --auto: called from tmux.conf at server start; waits for the initial session to exist.
 # Safety: each Claude session is resumed at most once, windows whose sessions are all
 # duplicates are dropped, and more than $TMUX_CLAUDE_MAX_WINDOWS windows aborts the restore.
+# Needs bash 4+ (associative arrays): macOS /bin/bash is 3.2, use Homebrew's bash.
+if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
+  echo "tmux-claude-restore: bash 4+ required (macOS: brew install bash)" >&2; exit 1
+fi
 max=${TMUX_CLAUDE_MAX_WINDOWS:-40}
 auto= dry=
 while [ $# -gt 0 ]; do
@@ -13,8 +17,20 @@ dir=${TMUX_CLAUDE_DIR:-~/.local/share/tmux-claude}
 file=${1:-$dir/last.tsv}
 [ -f "$file" ] || { echo "no snapshot: $file" >&2; exit 1; }
 mkdir -p "$dir"
-exec 8>"$dir/.restore.lock"
-flock -n 8 || { echo "restore already running" >&2; exit 1; }
+# Non-blocking lock released on exit. flock(1) is Linux-only, so fall back to mkdir (macOS).
+lockdir=
+lock() {
+  if command -v flock >/dev/null; then
+    exec 8>"$dir/.$1.lock"; flock -n 8
+  else
+    lockdir="$dir/.$1.lockdir"
+    [ -n "$(find "$lockdir" -maxdepth 0 -mmin +10 2>/dev/null)" ] && rmdir "$lockdir"
+    mkdir "$lockdir" 2>/dev/null || { lockdir=; return 1; }
+  fi
+}
+cleanup() { [ -n "$lockdir" ] && rmdir "$lockdir" 2>/dev/null; }
+trap cleanup EXIT
+lock restore || { echo "restore already running" >&2; exit 1; }
 if [ -n "$auto" ]; then
   for _ in $(seq 50); do tmux list-sessions >/dev/null 2>&1 && break; sleep 0.1; done
 fi
@@ -29,7 +45,9 @@ rows=$(awk -F'\t' -v OFS=$'\x1f' -v running="$running" '
   NF < 10 { next }
   {
     key = $1 SUBSEP $2
-    if ($7 !~ /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) { $7 = ""; $8 = "" }
+    # UUID check without {n} intervals, which older mawk (Ubuntu 20.04/WSL) does not support.
+    if (length($7) != 36 || $7 !~ /^[0-9a-f]+-[0-9a-f]+-[0-9a-f]+-[0-9a-f]+-[0-9a-f]+$/ ||
+        substr($7, 9, 1) substr($7, 14, 1) substr($7, 19, 1) substr($7, 24, 1) != "----") { $7 = ""; $8 = "" }
     if ($7 != "") {
       hassid[key] = 1
       if ($7 in seen) next
@@ -40,7 +58,7 @@ rows=$(awk -F'\t' -v OFS=$'\x1f' -v running="$running" '
   END { for (i = 1; i <= m; i++) if (!hassid[rkey[i]] || newsid[rkey[i]]) print row[i] }
 ' "$file")
 [ -n "$rows" ] || { echo "nothing to restore" >&2; exit 0; }
-nwin=$(cut -d$'\x1f' -f1,2 <<<"$rows" | sort -u | wc -l)
+nwin=$(cut -d$'\x1f' -f1,2 <<<"$rows" | sort -u | wc -l | tr -d ' ')
 if [ "$nwin" -gt "$max" ]; then
   msg="tmux-claude: snapshot has $nwin windows (> $max), not restoring. Check $file"
   echo "$msg" >&2; tmux display-message -d 10000 "$msg" 2>/dev/null
@@ -50,7 +68,7 @@ fi
 
 # Saves triggered by our own new-window/split hooks would capture half-built states.
 tmux set-option -g @tmux_claude_restoring 1
-trap 'tmux set-option -gu @tmux_claude_restoring 2>/dev/null' EXIT
+trap 'tmux set-option -gu @tmux_claude_restoring 2>/dev/null; cleanup' EXIT
 
 # A session holding nothing but one fresh shell (what `tmux` gives you on startup) is a
 # placeholder: move it out of the way so saved window numbers fit, and drop it afterwards.

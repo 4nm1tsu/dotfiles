@@ -5,8 +5,16 @@ mkdir -p "$dir"
 # --debounce: used by tmux hooks. Coalesce bursts of events, and skip the save entirely if the
 # server dies meanwhile (terminal closed / reboot kills panes one by one before the server).
 if [ "$1" = --debounce ]; then
-  exec 9>"$dir/.debounce.lock"
-  flock -n 9 || exit 0
+  # flock(1) is Linux-only; fall back to a mkdir lock (macOS), ignoring a stale one.
+  if command -v flock >/dev/null; then
+    exec 9>"$dir/.debounce.lock"
+    flock -n 9 || exit 0
+  else
+    lockdir="$dir/.debounce.lockdir"
+    [ -n "$(find "$lockdir" -maxdepth 0 -mmin +1 2>/dev/null)" ] && rmdir "$lockdir"
+    mkdir "$lockdir" 2>/dev/null || exit 0
+    trap 'rmdir "$lockdir" 2>/dev/null' EXIT
+  fi
   sleep 2
   tmux list-sessions >/dev/null 2>&1 || exit 0
 fi
