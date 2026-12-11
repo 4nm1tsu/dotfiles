@@ -34,4 +34,3 @@ pnpm = "latest"
 # 言語ごとのグローバルツール (旧 npm -g / pip / go install)
 "npm:neovim" = "latest" # Neovim の node プロバイダ
 # aicommit2: 依存 (@github/copilot-sdk) が aube の trust policy で止まるため保留
-"go:github.com/go-delve/delve/cmd/dlv" = "latest"

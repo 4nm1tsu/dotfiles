@@ -21,43 +21,4 @@ return {
     opts = {},
   },
   { 'jsborjesson/vim-uppercase-sql', ft = { 'sql', 'mysql', 'plsql' } },
-
-  -- デバッガ ------------------------------------------------------------------
-  {
-    'mfussenegger/nvim-dap',
-    dependencies = {
-      { 'rcarriga/nvim-dap-ui', dependencies = { 'nvim-neotest/nvim-nio' } },
-      'theHamsta/nvim-dap-virtual-text',
-      -- デバッガ本体は mason で入れる(旧 DAPInstall.nvim)。:DapInstall <name> か :Mason から
-      { 'jay-babu/mason-nvim-dap.nvim', dependencies = { 'mason-org/mason.nvim' } },
-    },
-    keys = {
-      { '<space>db', function() require('dap').toggle_breakpoint() end, silent = true },
-      { '<space>dc', function() require('dap').continue() end, silent = true },
-      { '<space>ds', function() require('dap').disconnect() end, silent = true },
-      { '<space>du', function() require('dapui').toggle() end, silent = true },
-      { '<C-Down>', function() require('dap').step_over() end, silent = true },
-      { '<C-Up>', function() require('dap').step_out() end, silent = true },
-      { '<C-Right>', function() require('dap').step_into() end, silent = true },
-    },
-    config = function()
-      local dap = require('dap')
-      dap.defaults.fallback.force_external_terminal = true
-      dap.defaults.fallback.terminal_win_cmd = 'belowright new'
-      dap.defaults.fallback.external_terminal = { command = 'alacritty', args = { '-e' } }
-
-      local sign = function(name, text)
-        vim.fn.sign_define(name, { text = text, texthl = name, linehl = 'NONE', numhl = 'NONE' })
-      end
-      sign('DapBreakpoint', '\u{f28d}')
-      sign('DapStopped', '\u{f144}')
-      sign('DapLogPoint', '\u{f0f6}')
-      sign('DapBreakpointRejected', '\u{f28d}')
-
-      require('dapui').setup()
-      require('nvim-dap-virtual-text').setup({})
-      -- mason で入れたデバッガを自動で dap に登録する
-      require('mason-nvim-dap').setup({ handlers = {} })
-    end,
-  },
 }
