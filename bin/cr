@@ -3,7 +3,8 @@
 #   cr        名前付き (/rename や claude -n) のセッションだけ
 #   cr -a     名前の無いセッションも (AI が付けたタイトルで表示)
 #   cr -l     一覧を出すだけ
-# fzf で選んで Enter。Tab で複数選ぶと、tmux の中ならそれぞれ新しいウィンドウで開く。
+# fzf で選んで Enter で再開。Tab で複数選ぶと、tmux の中ならそれぞれ新しいウィンドウで開く。
+# Ctrl-D で選んだセッションを削除 (確認あり)。● は今動いているセッションで、再開も削除もしない。
 # 名前は ~/.claude/projects/*/<id>.jsonl の custom-title 行から読む (Claude Code の内部形式なので、変わったら直す)
 set -euo pipefail
 all=0 list=0
@@ -21,6 +22,17 @@ sessions() {
 import glob, json, mmap, os, time
 home = os.path.expanduser('~')
 rows = []
+
+# 今動いているセッション (~/.claude/sessions/<pid>.json のうちプロセスが生きているもの)
+running = set()
+for f in glob.glob(os.path.join(home, '.claude/sessions/*.json')):
+    try:
+        with open(f) as fh:
+            d = json.load(fh)
+        os.kill(int(d['pid']), 0)
+        running.add(d['sessionId'])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
 
 def last(mm, key):
     """mm の中で key を含む最後の行を JSON として返す (ファイル全体を読まずに末尾から探す)"""
@@ -52,8 +64,9 @@ for f in glob.glob(os.path.join(home, '.claude/projects/*/*.jsonl')):
         title = '(%s)' % (ai or '無題')
     m = os.path.getmtime(f)
     short = '~' + cwd[len(home):] if cwd.startswith(home) else cwd
-    rows.append((m, '\t'.join([time.strftime('%m/%d %H:%M', time.localtime(m)), title.replace('\t', ' '), short,
-                               os.path.basename(f)[:-len('.jsonl')]])))
+    sid = os.path.basename(f)[:-len('.jsonl')]
+    mark = '● ' if sid in running else '  '
+    rows.append((m, '\t'.join([time.strftime('%m/%d %H:%M', time.localtime(m)), mark + title.replace('\t', ' '), short, sid])))
 for _, r in sorted(rows, reverse=True):
     print(r)
 EOF
@@ -64,20 +77,45 @@ if [ "$list" = 1 ]; then
   exit 0
 fi
 
-picked=$(sessions | fzf --multi --delimiter=$'\t' --with-nth=1,2,3 --tabstop=2 \
-  --header 'Enter: 再開 / Tab: 複数選択 (tmux の中なら別ウィンドウで開く)' --preview '' ) || exit 0
+out=$(sessions | fzf --multi --expect=ctrl-d --delimiter=$'\t' --with-nth=1,2,3 --tabstop=2 \
+  --header 'Enter: 再開 / Tab: 複数選択 / Ctrl-D: 削除 / ●: 実行中' --preview '') || exit 0
+key=$(head -1 <<<"$out")
+picked=$(tail -n +2 <<<"$out")
+[ -n "$picked" ] || exit 0
 
-count=$(printf '%s\n' "$picked" | wc -l)
+# 実行中 (●) のものは外す
+active=$(awk -F'\t' '$2 ~ /^● /' <<<"$picked")
+picked=$(awk -F'\t' '$2 !~ /^● /' <<<"$picked")
+[ -n "$active" ] && echo "実行中のセッションは除きました: $(cut -f2 <<<"$active" | sed 's/^● //' | paste -sd, -)" >&2
+[ -n "$picked" ] || exit 0
+count=$(wc -l <<<"$picked")
+
+if [ "$key" = ctrl-d ]; then
+  echo "次の $count 件を削除します:"
+  cut -f1-3 <<<"$picked" | sed 's/^/  /'
+  read -r -p "よろしいですか？ [y/N] " ans </dev/tty
+  [ "$ans" = y ] || [ "$ans" = Y ] || { echo 'やめました'; exit 0; }
+  while IFS=$'\t' read -r _ _ _ id; do
+    for f in "$HOME"/.claude/projects/*/"$id".jsonl; do
+      [ -e "$f" ] || continue
+      rm -f -- "$f"
+      rm -rf -- "${f%.jsonl}" # サブエージェントなどの記録
+    done
+  done <<<"$picked"
+  echo "削除しました"
+  exit 0
+fi
+
 if [ "$count" -gt 1 ] && [ -z "${TMUX:-}" ]; then
   echo "複数を一度に開くのは tmux の中だけです。1 つ選んでください。" >&2
   exit 1
 fi
 
-printf '%s\n' "$picked" | while IFS=$'\t' read -r _ title cwd id; do
-  dir=${cwd/#\~/$HOME}
-  if [ -n "${TMUX:-}" ] && [ "$count" -gt 1 ]; then
-    tmux new-window -c "$dir" -n "$title" "claude --resume $id; exec \$SHELL"
-  else
-    cd "$dir" && exec claude --resume "$id"
-  fi
-done
+# 1 つならそのまま再開 (ループの外で exec して、claude の入力を端末のままにする)
+if [ "$count" -eq 1 ]; then
+  IFS=$'\t' read -r _ _ cwd id <<<"$picked"
+  cd "${cwd/#\~/$HOME}" && exec claude --resume "$id"
+fi
+while IFS=$'\t' read -r _ title cwd id; do
+  tmux new-window -c "${cwd/#\~/$HOME}" -n "${title#  }" "claude --resume $id; exec \$SHELL"
+done <<<"$picked"
