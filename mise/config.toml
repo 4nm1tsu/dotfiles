@@ -26,6 +26,8 @@ delta = "latest"
 lsd = "latest"
 jq = "latest"
 gh = "latest"
+git-lfs = "latest" # .gitconfig の lfs filter
+shellcheck = "latest" # bashls が lint に使う
 
 # パッケージマネージャ
 uv = "latest"
