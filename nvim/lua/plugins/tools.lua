@@ -26,7 +26,6 @@ return {
       'theHamsta/nvim-dap-virtual-text',
       -- デバッガ本体は mason で入れる(旧 DAPInstall.nvim)。:DapInstall <name> か :Mason から
       { 'jay-babu/mason-nvim-dap.nvim', dependencies = { 'mason-org/mason.nvim' } },
-      'nvim-telescope/telescope-dap.nvim',
     },
     keys = {
       { '<space>db', function() require('dap').toggle_breakpoint() end, silent = true },
@@ -55,7 +54,6 @@ return {
       require('nvim-dap-virtual-text').setup({})
       -- mason で入れたデバッガを自動で dap に登録する
       require('mason-nvim-dap').setup({ handlers = {} })
-      require('telescope').load_extension('dap')
     end,
   },
 

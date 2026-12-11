@@ -120,15 +120,6 @@ return {
   },
 
   {
-    'embear/vim-localvimrc',
-    lazy = false,
-    init = function()
-      vim.g.localvimrc_ask = 0
-      vim.g.localvimrc_sandbox = 0
-    end,
-  },
-
-  {
     -- :RemoteSSHFSConnect user@host:/home/user -p 22
     -- リモートに ripgrep と fd/fdfind を入れておくとよい
     'nosduco/remote-sshfs.nvim',
