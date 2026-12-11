@@ -11,7 +11,7 @@ idiomatic_version_file_enable_tools = ["node", "python"]
 node = "24.12.0"
 python = "3.13" # 旧 3.10.6 は 2026-10 で EOL
 go = "1.27.5"
-java = "17"
+java = "21"
 
 # エディタとシェル周り
 "aqua:neovim/neovim" = "0.13.0"
@@ -32,8 +32,6 @@ uv = "latest"
 pnpm = "latest"
 
 # 言語ごとのグローバルツール (旧 npm -g / pip / go install)
-# 週間ダウンロード数が少ないパッケージは mise(aube) が拒否するので、確認のうえ個別に許可
-"npm:mcp-hub" = { version = "latest", allow_low_downloads = true } # avante の MCP (mcphub.nvim)
 "npm:neovim" = "latest" # Neovim の node プロバイダ
 # aicommit2: 依存 (@github/copilot-sdk) が aube の trust policy で止まるため保留
 "go:github.com/go-delve/delve/cmd/dlv" = "latest"

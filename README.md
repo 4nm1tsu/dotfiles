@@ -28,7 +28,6 @@ git clone https://github.com/4nm1tsu/dotfiles.git ~/.dotfiles && ~/.dotfiles/boo
 マシン固有の設定は dotfiles に入れない:
 
 - `~/.config/mise/config.local.toml`: そのマシンだけで使うツール
-- `~/.config/avante.local.lua`: avante の AI プロバイダ(`return { provider = ..., providers = { ... } }`)
 
 ## Claude Code
 

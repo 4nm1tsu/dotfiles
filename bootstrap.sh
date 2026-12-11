@@ -19,7 +19,7 @@ if [ "$(uname -s)" = Darwin ]; then
   [ -d /Applications/Alacritty.app ] || brew install --cask alacritty
 elif command -v apt-get >/dev/null; then
   sudo apt-get update
-  # build-essential など: tree-sitter パーサー、avante、ruby のビルド用 / xsel: クリップボード / postgresql-client: dadbod / libnotify-bin: notify-send (bin/notify)
+  # build-essential など: tree-sitter パーサーのビルド用 / xsel: クリップボード / postgresql-client: dadbod / libnotify-bin: notify-send (bin/notify)
   # sqlite3: dadbod の SQLite 接続 / sshfs: remote-sshfs.nvim
   sudo apt-get install -y zsh tmux git curl unzip build-essential pkg-config xsel postgresql-client libnotify-bin sqlite3 sshfs \
     libssl-dev libyaml-dev zlib1g-dev libffi-dev libreadline-dev
@@ -69,5 +69,5 @@ cat <<'EOF'
   - Docker: macOS / Windows(WSL) は Docker Desktop、Linux は Docker Engine (https://docs.docker.com/engine/install/)
   - Claude Code: curl -fsSL https://claude.ai/install.sh | bash
   - Claude Code の hook (返答の通知): README.md の Claude Code を参照
-  - マシン固有の設定: ~/.config/mise/config.local.toml / ~/.config/avante.local.lua
+  - マシン固有の設定: ~/.config/mise/config.local.toml
 EOF
