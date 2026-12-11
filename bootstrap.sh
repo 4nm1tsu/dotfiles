@@ -14,9 +14,8 @@ step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 step 'OS packages'
 if [ "$(uname -s)" = Darwin ]; then
   command -v brew >/dev/null || { echo 'Homebrew を先に入れてください: https://brew.sh' >&2; exit 1; }
-  # bash: tmux-claude-restore が bash 4+ を使う(macOS 標準は 3.2)
   # libpq: psql (keg-only なので .zshrc で PATH に足している)。sqlite3 は macOS に最初からある
-  brew install zsh tmux git bash libpq
+  brew install zsh tmux git libpq
   [ -d /Applications/Alacritty.app ] || brew install --cask alacritty
 elif command -v apt-get >/dev/null; then
   sudo apt-get update
@@ -69,6 +68,6 @@ cat <<'EOF'
   - gh auth login (GitHub)
   - Docker: macOS / Windows(WSL) は Docker Desktop、Linux は Docker Engine (https://docs.docker.com/engine/install/)
   - Claude Code: curl -fsSL https://claude.ai/install.sh | bash
-  - Claude Code の hook (会話の記録と通知): README.md の tmux-claude を参照
+  - Claude Code の hook (返答の通知): README.md の Claude Code を参照
   - マシン固有の設定: ~/.config/mise/config.local.toml / ~/.config/avante.local.lua
 EOF

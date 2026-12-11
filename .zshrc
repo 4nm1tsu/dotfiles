@@ -1,9 +1,13 @@
 #----------------------------------------------------------
-# Alacritty を開いたら tmux に入る
-# (サーバーが落ちていれば tmux-claude が前回の構成を復元する)。ほかの設定を読む前に置き換える
+# Alacritty を開いたら tmux に入る。ほかの設定を読む前に置き換える
+# セッション 0 を誰も見ていなければそこに入り、もう開いていれば新しいセッションを作る
 #----------------------------------------------------------
 if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && (( $+commands[tmux] )); then
-    exec tmux new-session -A -s 0
+    if (( $(tmux display-message -p -t 0 '#{session_attached}' 2>/dev/null || echo 0) > 0 )); then
+        exec tmux new-session
+    else
+        exec tmux new-session -A -s 0
+    fi
 fi
 
 # Powerlevel10k の instant prompt (起動直後にプロンプトを出す)。

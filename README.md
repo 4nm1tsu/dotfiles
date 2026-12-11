@@ -30,19 +30,14 @@ git clone https://github.com/4nm1tsu/dotfiles.git ~/.dotfiles && ~/.dotfiles/boo
 - `~/.config/mise/config.local.toml`: そのマシンだけで使うツール
 - `~/.config/avante.local.lua`: avante の AI プロバイダ(`return { provider = ..., providers = { ... } }`)
 
-## tmux-claude (bin/)
+## Claude Code
 
-tmux のウィンドウ構成と各ペインの Claude Code セッションを保存・復元する。
-
-- 構成が変わるたびに自動保存し、tmux サーバー起動時に自動復元（`claude --resume <id>` で再開）
-- Alacritty を開くと自動で `tmux new -A -s 0` に入る（.zshrc）
-- 手動: `prefix + S` 保存 / `prefix + C-r` 復元
-- Claude の会話IDの記録と、返答が終わったときの通知 (`bin/notify`) には `~/.claude/settings.json` に以下の hook が必要:
+- `cr`: 名前を付けたセッション (`/rename` / `claude -n`) を、ディレクトリに関係なく選んで再開する。
+  `Ctrl-D` で削除、`cr -a` で名前の無いものも出す
+- 返答が終わったときの通知 (`bin/notify`) には `~/.claude/settings.json` に以下の hook が必要:
 
 ```json
 "hooks": {
-  "SessionStart": [{ "hooks": [{ "type": "command", "command": "tmux-claude-hook" }] }],
-  "SessionEnd":   [{ "hooks": [{ "type": "command", "command": "tmux-claude-hook" }] }],
-  "Stop":         [{ "hooks": [{ "type": "command", "command": "notify 'Claude Code' 'Ready for your input.'" }] }]
+  "Stop": [{ "hooks": [{ "type": "command", "command": "notify 'Claude Code' 'Ready for your input.'" }] }]
 }
 ```
