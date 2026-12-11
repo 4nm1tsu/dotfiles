@@ -18,8 +18,8 @@ if [ "$(uname -s)" = Darwin ]; then
   brew install zsh tmux git bash libpq
 elif command -v apt-get >/dev/null; then
   sudo apt-get update
-  # build-essential など: tree-sitter パーサー、avante、ruby のビルド用 / xsel: クリップボード / postgresql-client: dadbod
-  sudo apt-get install -y zsh tmux git curl unzip build-essential pkg-config xsel postgresql-client \
+  # build-essential など: tree-sitter パーサー、avante、ruby のビルド用 / xsel: クリップボード / postgresql-client: dadbod / libnotify-bin: notify-send (bin/notify)
+  sudo apt-get install -y zsh tmux git curl unzip build-essential pkg-config xsel postgresql-client libnotify-bin \
     libssl-dev libyaml-dev zlib1g-dev libffi-dev libreadline-dev
 else
   echo 'apt / brew が見つからないので OS パッケージは手動で入れてください(zsh tmux git curl unzip make cc)' >&2
