@@ -60,6 +60,8 @@ cat <<'EOF'
 新しいシェルを開けば使えます。手動で必要なもの:
   - フォント: Nerd Font 入りのフォント(Cica など)を入れて端末で設定
   - gh auth login (GitHub)
-  - Claude Code の hook: README.md の tmux-claude を参照
+  - Docker: macOS / Windows(WSL) は Docker Desktop、Linux は Docker Engine (https://docs.docker.com/engine/install/)
+  - Claude Code: curl -fsSL https://claude.ai/install.sh | bash
+  - Claude Code の hook (会話の記録と通知): README.md の tmux-claude を参照
   - マシン固有の設定: ~/.config/mise/config.local.toml / ~/.config/avante.local.lua
 EOF
