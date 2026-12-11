@@ -162,7 +162,4 @@ return {
     dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
     opts = { file_types = { 'markdown', 'Avante' } },
   },
-
-  { 'd2lang/d2-vim', ft = 'd2' },
-  { 'ravsii/tree-sitter-d2', ft = 'd2', build = 'make nvim-install' },
 }

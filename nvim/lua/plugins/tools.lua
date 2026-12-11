@@ -132,7 +132,4 @@ return {
       require('avante').setup(opts)
     end,
   },
-
-  -- その他 --------------------------------------------------------------------
-  { 'vyfor/cord.nvim', event = 'VeryLazy', build = ':Cord update', opts = {} },
 }
