@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code のステータスライン: モデル │ ディレクトリ ブランチ │ ctx 使用率 │ 週の利用制限 │ 料金
+# Claude Code のステータスライン: モデル │ ディレクトリ ブランチ │ コンテキスト使用率 │ 週の利用制限 │ 料金 (アイコンは Nerd Font)
 # ~/.claude/settings.json の "statusLine": {"type": "command", "command": "claude-statusline"} から呼ばれる
 # (install.sh が設定を入れる)。標準入力に Claude Code からセッション情報の JSON が来る。
 set -u
@@ -12,19 +12,19 @@ IFS=$'\x1f' read -r model dir pct cost d7 < <(
     (.context_window.used_percentage // "" | tostring),
     (.cost.total_cost_usd // 0 | tostring),
     (.rate_limits.seven_day.used_percentage // "" | tostring)
-  ] | join("\u001f")'
+  ] | join("")'
 )
 
 reset=$'\e[0m' dim=$'\e[2m' sep=" ${dim}│${reset} "
 
-out="\e[38;5;208m${model}${reset}"
+out="\e[38;5;208m󰚩 ${model}${reset}"
 
 name=${dir/#$HOME/\~}
 name=${name##*/}
 [ "$dir" = "$HOME" ] && name="~"
-out+="${sep}\e[34m${name}${reset}"
+out+="${sep}\e[34m󰉋 ${name}${reset}"
 if [ -n "$dir" ] && branch=$(git -C "$dir" branch --show-current 2>/dev/null) && [ -n "$branch" ]; then
-  out+=" \e[32m ${branch}${reset}"
+  out+=" \e[32m ${branch}${reset}"
 fi
 
 # 0-100 の値を 50% から黄、80% から赤で
@@ -35,11 +35,11 @@ colored() {
 }
 
 # 使用率は自動 compact までの割合。100% に近づくと会話が要約される
-[ -n "$pct" ] && out+="${sep}ctx $(colored "$pct")"
+[ -n "$pct" ] && out+="${sep}󰧑 $(colored "$pct")"
 
 # 週の利用制限 (Pro/Max のときだけ来る)
-[ -n "$d7" ] && out+="${sep}wk $(colored "$d7")"
+[ -n "$d7" ] && out+="${sep}󰨳 $(colored "$d7")"
 
-out+="${sep}${dim}\$$(printf '%.2f' "$cost")${reset}"
+out+="${sep}${dim}󰇁$(printf '%.2f' "$cost")${reset}"
 
 printf '%b\n' "$out"
