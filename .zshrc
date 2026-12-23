@@ -3,6 +3,10 @@
 # セッション 0 を誰も見ていなければそこに入り、もう開いていれば新しいセッションを作る
 #----------------------------------------------------------
 if [[ -z $TMUX && -n $ALACRITTY_WINDOW_ID && -t 0 && -t 1 ]] && (( $+commands[tmux] )); then
+    # tmux のサーバーはログアウトしても残る (Linger) が、XAUTHORITY はログインのたびに変わる。
+    # 手元で開いたときに渡し直さないと、再ログイン後にクリップボードへコピーできなくなる (.tmux.conf の update-environment も参照)
+    [[ -n $DISPLAY ]] && tmux set-environment -g DISPLAY "$DISPLAY" 2>/dev/null
+    [[ -n $XAUTHORITY ]] && tmux set-environment -g XAUTHORITY "$XAUTHORITY" 2>/dev/null
     if (( $(tmux display-message -p -t 0 '#{session_attached}' 2>/dev/null || echo 0) > 0 )); then
         exec tmux new-session
     else
